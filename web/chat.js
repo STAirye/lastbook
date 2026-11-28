@@ -372,7 +372,7 @@ const Chat = (() => {
     if (m.suggestStyle === 'urgent') h += sugg;   // fork: a bare plea ("911", "help"): the emergency buttons first (assistant.chat_reply)
     // A message still marked running that nothing is writing any more was cut off, by a reload for instance.
     const cut = !running && m.content && (m.incomplete || m.running && 'interrupted');
-    if (cut) { m.incomplete = cut; h += `<div class="ans-error">${ico('warn')}<div><b>${esc(cutText(m))}</b><p>${sourcesForFinish(m).length ? 'Check the linked pages' : 'Check a guide or the library'}, or ask again${cut === 'length' ? ' about one part at a time' : ''}.</p></div></div>` }
+    if (cut) { m.incomplete = cut; h += `<div class="ans-error">${ico('warn')}<div><b>${esc(cutText(m))}</b><p>${sourcesForFinish(m).length ? 'Check the linked pages' : 'Check a guide or the library'}, or ask again${cut === 'length' ? ' about it one step at a time' : ''}.</p></div></div>` }
     if (m.content) h += `<div class="answer">${md(m.content, m)}</div>`;
     if (cut) h += `<p class="notice small">The answer breaks off here. It is incomplete.</p>`;
     // fork: the library's pages and the encyclopedia articles are two searches, shown apart, each in its own order
