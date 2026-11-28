@@ -916,6 +916,15 @@ then POST `{"messages": [...]}` to `/api/chat`. It answers as server-sent events
 
 - `app/tests/test_chat_steps.py` (upstream's) read Node's output in Windows' default cp1252 and failed. It now reads UTF-8.
   The same fix would work upstream.
+- **A local AI answer that did not finish now says so** (2026-11-28, upstream PR Immortal-Protocols/lastbook#515, still
+  open): token limit, a stream with no `done`, and a runner that is running but silent (shut down after 600 s plus the
+  prompt at 5 tokens a second before the first piece, 300 s between pieces, 60 s after Stop; guesses, not measured on slow
+  hardware). Fork differences from the PR: the `ping` wrapper around `cancelled` is set before `english_query` (3i), so
+  Stop is noticed during that model call too, and two test stand-ins carry the attributes the fork reads. The limits apply
+  to the rewrite calls as well. With E4B on the 3080 Ti, a cap of 900 tokens (thinking and answer together) cut a
+  first-aid answer at "**Warning:** Placing a tourn" and it was marked; a cap spent entirely on thinking still gives "The
+  model did not produce an answer". Suspending the real runner showed that a frozen program also held the request
+  write, so the request is now written on its own thread. If upstream changes the PR in review, take upstream's version.
 
 ## Tests
 
@@ -924,7 +933,7 @@ Run the suite from [CONTRIBUTING.md](../CONTRIBUTING.md). The fork's own cases a
 `ForkLocalAI` (template reading, answer start, thinking, hiding thinking, clearing context unless the runner checks the
 window, history citations rekeyed, answer citations repaired, follow-up hits and carried-over pages, memory estimate,
 English search words for other languages, tables read by row, as printed and down columns, page caps and the
-`LASTBOOK_AI_TABLES` switch). `app/tests/test_chat_steps.py` has `SpanishAnswers` (3i). The
+`LASTBOOK_AI_TABLES` switch). `app/tests/test_chat_steps.py` has `SpanishAnswers` (3i), and `app/tests/test_chat_incomplete.py` the unfinished answers (6). The
 model-level stress test is `tools/fork_chat_test.py` (3g), which needs the model and a test server.
 `app/tests/test_bridge.py` has `ForkSearchWords` (3h). `tools/fork_search_check.py` compares the first search on 20
 everyday prompts between two servers (3h); it needs no model. `tools/fork_table_test.py` asks 14 table questions against

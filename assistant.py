@@ -4,7 +4,7 @@ Used by server.py (/api/retrieve, /api/chat, /api/assistant/status). The model i
 MODEL_URL; clients never see it. Tools can read the public survival library (catalog ids, pages, transcripts, map
 gazetteer) and nothing else: no file paths, URLs or shell input are accepted from the model.
 """
-import base64, inspect, json, re, socket, sqlite3, threading, time, unicodedata, urllib.error, urllib.request
+import base64, http.client, inspect, json, re, socket, sqlite3, threading, time, unicodedata, urllib.error, urllib.request
 import retrieval
 from engine import encyclopedias
 from engine.paths import ro_uri
@@ -1237,10 +1237,12 @@ TABLE_RULE = ('\n\nTables in sources are written one row per line with columns s
               'position). Take an amount only from the row or column that matches the person\'s quantity, weight or age, and '
               'say which one you used (for example "for 20 liters: 1/2 teaspoon"). If none matches exactly, give the nearest '
               'rows as written and say so; do not work out a new amount.')
+PING_S = 5      # while the local AI says nothing, a write this often finds out that the person pressed Stop or left
 
 
 def _http_round(msgs, tools, cancelled, wrote, set_state):
-    """One model turn from the model server at BASE. (content, {index: call}), 'stopped', or a sentence saying what failed."""
+    """One model turn from the model server at BASE. (content, {index: call}), 'stopped', or a sentence saying what failed.
+    A turn that did not finish has a third value saying why: 'length' (the token limit) or 'interrupted'."""
     # Some model templates allow a system message only at the start. Keep later app notes where they occur,
     # marked as ours, without changing the shared history or the local AI's prompt.
     wire = []
@@ -1256,7 +1258,7 @@ def _http_round(msgs, tools, cancelled, wrote, set_state):
         resp = model_open(req, timeout=180)
     except Exception as e:
         return f'The local model is not responding ({type(e).__name__}).'
-    calls, content = {}, ''
+    calls, content, reason, ended = {}, '', None, False
     try:
         for raw in resp:
             if cancelled():
@@ -1266,11 +1268,13 @@ def _http_round(msgs, tools, cancelled, wrote, set_state):
                 continue
             data = line[5:].strip()
             if data == '[DONE]':
+                ended = True
                 break
             try:
                 ch = json.loads(data)['choices'][0]
             except (ValueError, KeyError, IndexError):
                 continue
+            reason = ch.get('finish_reason') or reason
             dl = ch.get('delta') or {}
             if dl.get('reasoning_content'):
                 set_state('thinking')
@@ -1283,10 +1287,14 @@ def _http_round(msgs, tools, cancelled, wrote, set_state):
                 f = tc.get('function') or {}
                 c['name'] += f.get('name') or ''
                 c['args'] += f.get('arguments') or ''
-    except (socket.timeout, urllib.error.URLError, ConnectionError) as e:
+    except (socket.timeout, urllib.error.URLError, ConnectionError, http.client.HTTPException) as e:
         return f'The local model stopped responding ({type(e).__name__}).'
     finally:
         resp.close()
+    if reason == 'length':
+        return content, calls, 'length'
+    if not ended and not reason:
+        return content, calls, 'interrupted'
     return content, calls
 
 
@@ -1319,6 +1327,8 @@ def _local_round(msgs, tools, cancelled, wrote, set_state):
         print('local AI done:', json.dumps({k: done.get(k) for k in ('reason', 'n_gen', 'n_prompt', 'n_reused')}), 'pieces', pieces[0], flush=True)
     content, found = llm_local.parse_calls(llm_local.hide_thinking(text[0]))
     calls = {i: {'id': f'call_{i}', 'name': name, 'args': json.dumps(args)} for i, (name, args) in enumerate(found)} if tools else {}
+    if done.get('reason') == 'length':
+        return content.strip(), calls, 'length'
     return content.strip(), calls
 
 
@@ -1360,7 +1370,15 @@ def chat(messages, about, emit, cancelled, wiki=False):
     question = next((m['content'] for m in reversed(messages) if m.get('role') == 'user' and isinstance(m.get('content'), str)), '')
     own_file = local_on() and getattr(LOCAL, 'custom', False)      # fork: the person's own Gemma 4 file
     fork_cites = own_file and os.environ.get('LASTBOOK_AI_REKEY') != '0'
-    answer, first_tok, tool_log, state = '', None, [], [None]
+    answer, incomplete, first_tok, tool_log, state = '', None, None, [], [None]
+    if local_on():
+        pinged, person_stopped = [time.monotonic()], cancelled
+
+        def cancelled():   # a Stop is only noticed when something is written to the page
+            if time.monotonic() - pinged[0] >= PING_S:
+                pinged[0] = time.monotonic()
+                emit({'type': 'ping'})
+            return person_stopped()
 
     def set_state(s):
         if s != state[0]:
@@ -1484,10 +1502,10 @@ def chat(messages, about, emit, cancelled, wiki=False):
         if isinstance(got, str):
             emit({'type': 'error', 'error': 'model_unavailable', 'text': got})
             return
-        content, calls = got
+        content, calls, *cut = got
         rf = first['at']
         if not calls:
-            answer = content
+            answer, incomplete = content, cut[0] if cut else None
             if content and first_tok is None:
                 first_tok = rf
             if answer.strip() or last:
@@ -1523,6 +1541,6 @@ def chat(messages, about, emit, cancelled, wiki=False):
         answer = repair_cites(answer, sess.sources)     # fork: see repair_cites
     # Validate citations against what the tools actually returned in this turn.
     answer, valid, invalid = validate_citations(answer, sess)
-    emit({'type': 'done', 'answer': answer, 'sources': [sess.sources[k] for k in valid],
+    emit({'type': 'done', **({'incomplete': incomplete} if incomplete else {}), 'answer': answer, 'sources': [sess.sources[k] for k in valid],
           'consulted': [v for k, v in sess.sources.items() if k not in valid], 'invalid': invalid, 'tools': tool_log,
           'latency': {'first_token_s': round(first_tok, 2) if first_tok else None, 'total_s': round(time.time() - t0, 2)}})
