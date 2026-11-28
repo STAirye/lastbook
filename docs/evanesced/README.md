@@ -229,3 +229,22 @@ Traps:
   They held no data and were deleted on 2026-11-27 after `quick_check` passed; the tool now reads with `immutable=1`.
 - Not archived: the `.npy` vectors (37 MB), `ortdml/` (onnxruntime-directml, 72 MB) and the `ortgpu/` wheels. They stay
   in `D:\git\lastbook\.claude\drafts\gpu-builder\` and `...\prs\eval-pr1-main\`; the scripts regenerate the vectors.
+
+### `personal-email-scan/` (no FORK.md section: a privacy check, not fork work; 2026-11-28)
+
+A one-off check for e-mail addresses in the repository. It ran on the main checkout, not on a fork branch, so there is
+no branch to outlive.
+
+| Script | What it did | Output |
+|---|---|---|
+| `scan_emails.py` | Default: every file under the repo, git-ignored and untracked included, except `.git/objects`. `--history`: the author and committer of every commit on every ref, and every commit message. `--address X`: also counts the hits for X, which is given on the command line and is not written into the script. GitHub addresses are counted as one number and not listed. | printed to the terminal; nothing written to disk |
+
+What it found, without the addresses: none of the owner's own address in any working-tree file, in commit messages or
+in diff contents. It is in the commit author and committer metadata of several hundred commits and in the reflogs. Most
+other addresses in the working tree sit in third-party licence notices under `.claude/drafts/` and in copies under
+`.claude/worktrees/`.
+
+Output: **not archived.** The result lists personal data, and this fork is public. Its owner removes the raw output.
+
+Traps: `ref@words.js` and `+@unittest.skipunless` are matches that are not addresses; a GUID-like WebView2 string matches
+too. Run it with `python -I` from the repo root (`python -I docs/evanesced/personal-email-scan/scan_emails.py <repo>`).
