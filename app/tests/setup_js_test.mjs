@@ -145,7 +145,8 @@ const check = (name, ok) => { if (!ok) { bad++; console.log('FAIL', name) } else
   check('and nothing to download with it', use && !('ai' in use[1]) && !('map' in use[1]) && !('address_id' in use[1]));
   check('a noted map is not the AI file', p.el('#haveNote').textContent.includes('map file') && !p.el('#haveNote').textContent.includes('AI'));
   const note = p.el('#haveNote').textContent;   // wonderdawg on #465: say which action uses it, since a library zip does not
-  check('the note names the button that uses the map', note.includes('“Download and install”, once your state is chosen'));
+  // fork: no state maps (setup.js MAPS), so there is no state to choose first
+  check('the note names the button that uses the map', note.includes('“Download and install”') && !note.includes('state'));
   check('and says a library zip does not', note.includes('A library zip') && !note.includes('will be used.'));
 }
 

@@ -355,7 +355,7 @@
     thinSection();
     const box = $('#mapBox'), now = mapNow();
     if (!box) return;
-    if (!MAPS) { box.remove(); main.querySelectorAll('[data-pack-summary]').forEach(el => { el.textContent = packSummary(packById(el.dataset.packSummary)) }); return }
+    if (!MAPS) { box.hidden = true; box.innerHTML = ''; main.querySelectorAll('[data-pack-summary]').forEach(el => { el.textContent = packSummary(packById(el.dataset.packSummary)) }); return }
     main.querySelectorAll('[data-pack-summary]').forEach(el => { el.textContent = packSummary(packById(el.dataset.packSummary)) });
     const selected = selectedState();
     const opts = maps().map(m => {
