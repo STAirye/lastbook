@@ -918,7 +918,7 @@ then POST `{"messages": [...]}` to `/api/chat`. It answers as server-sent events
   The same fix would work upstream.
 - **A local AI answer that did not finish now says so** (2026-11-28, upstream PR Immortal-Protocols/lastbook#515, still
   open): token limit, a stream with no `done`, and a runner that is running but silent (shut down after 600 s plus the
-  prompt at 5 tokens a second before the first piece, 300 s between pieces, 60 s after Stop; guesses, not measured on slow
+  prompt at 5 tokens a second before the first piece, 300 s between pieces, 60 s after Stop even if it keeps writing; guesses, not measured on slow
   hardware). Fork differences from the PR: the `ping` wrapper around `cancelled` is set before `english_query` (3i), so
   Stop is noticed during that model call too, and two test stand-ins carry the attributes the fork reads. The limits apply
   to the rewrite calls as well. With E4B on the 3080 Ti, a cap of 900 tokens (thinking and answer together) cut a
