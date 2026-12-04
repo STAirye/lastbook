@@ -150,7 +150,7 @@ class WhatShips(unittest.TestCase):
         self.assertGreater(len(words.split()), 50000)
         self.assertIsNone(HOUSEHOLD.search(words))
         self.assertIn('Kevin Atkinson', (ROOT / 'engine' / 'english_words.LICENSE.txt').read_text(encoding='utf-8'))
-        for rel in ('packaging/build_app_windows.sh', 'packaging/lastbook_macos.spec', 'packaging/linux/build_app_linux.sh',
+        for rel in ('packaging/build_app_windows.sh', 'packaging/lastbook_macos.spec', 'packaging/linux/stage_linux.py',   # the list of program files since 1.1.25
                     'packaging/scan_app_package.py', 'packaging/scan_package_macos.py', 'packaging/linux/scan_package_linux.py'):
             text = (ROOT / rel).read_text(encoding='utf-8')
             for name in ('english_words.txt.gz', 'english_words.LICENSE.txt'):
