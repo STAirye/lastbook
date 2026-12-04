@@ -2,7 +2,7 @@
 
 This is an unofficial fork of [Immortal-Protocols/lastbook](https://github.com/Immortal-Protocols/lastbook), kept at
 [STAirye/lastbook](https://github.com/STAirye/lastbook) on the branch `fork/lightweight-gemma-no-us-maps` (that repository's
-default branch). It is based on upstream Lastbook 1.1.20 and is not signed or published on lastbook.org. The library,
+default branch). It is based on upstream Lastbook 1.1.25 and is not signed or published on lastbook.org. The library,
 guides, search, the no-network rules and the bridge are upstream's. This file records what the fork changes and why, what
 was measured, and what is still open.
 
@@ -914,6 +914,14 @@ then POST `{"messages": [...]}` to `/api/chat`. It answers as server-sent events
 
 ## 6. Other fixes in this fork
 
+- **Merge of upstream 1.1.25** (2026-12-04, from 1.1.20; conflicts in `web/` and the Linux build). `README.md`: the fork's own
+  text kept, only the "upstream as of" line moved. `web/chat.js`: upstream's Stop-only-by-button, chats-list `side()` and
+  offline fallback taken, the fork's `ended` / `incomplete` handling of an unfinished answer (PR #515) and the
+  `wikiUrgent` switch kept. `web/setup.js`: upstream's `i18n(...)` attributes taken on every row, the fork's thin-map box,
+  custom-model row and `ownPick` button kept (their texts are not translated). `web/index.html` and `web/sw.js`: `?v=` and
+  the shell cache bumped past both sides. Linux build: upstream's `stage_linux.py` is now the one list of program files,
+  so the fork's extra modules (`sections`, `typos`, `confidence`, `meaning_red`, `wiki_pick`, `wiki_vectors`, the word list)
+  are added there, and the meaning check's files are still copied by `build_app_linux.sh` after it.
 - `app/tests/test_chat_steps.py` (upstream's) read Node's output in Windows' default cp1252 and failed. It now reads UTF-8.
   The same fix would work upstream.
 - **A local AI answer that did not finish now says so** (2026-11-28, upstream PR Immortal-Protocols/lastbook#515, still
