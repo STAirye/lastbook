@@ -376,3 +376,7 @@ The benchmark report for the first rule (`REPORT.md`, `results.json`, `run.txt`)
 
 `post.later-1123.py`: the posting tool as it was last used. It adds a `bodies` step that replaces the opened PRs'
 descriptions with the current drafts. The older `post.py` beside it stays as it was (rule 3).
+
+`STATS-CHANGES.md` (11-23, local note): what changed in the numbers of parts 2–8 when their PR texts were rewritten
+with Wilson intervals and exact McNemar p values on the rerun index. Each line gives the old and the new value and the
+file it came from. #401 and the PR descriptions carry the new numbers; this keeps the record of what moved and why.
