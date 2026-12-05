@@ -278,3 +278,36 @@ What it found:
 
 Traps: needs part 3's code (`engine/typos.py`) and score.py's `start()`; a meaning model and index in the data folder for
 hybrid. The bugs above are left as they were (rule 3).
+
+### `test-review-559-562/` (FORK.md "Tests" and §3j, 2026-11-29 to 2026-12-04)
+
+Checks behind the test-coverage PRs Immortal-Protocols/lastbook#559–#562 (all merged; #560 is in 1.1.24) and the
+page-tables fix #570 that grew out of breaking #560 on purpose. Each script makes a deliberate fault and shows whether a
+test notices it.
+
+| Script | What it did | Output |
+|---|---|---|
+| `mut.py` | Takes a checkout as its argument and, at upstream `e0cad33` and at #562's `55133e7`, breaks `test_wiki_routes.py`'s harness two ways: splitting lines on `"\n"` only (a CRLF checkout), and dropping `encoding='utf-8'` from the Node call. Shows which commit's tests catch each. | printed to the terminal |
+| `mut560.py` | Helper for #560 review round 2: appends a second, wrong pairing of "2 kg" to `for_model`'s output, as a printed block (`printed`) or a pipe row (`pipe`). | edits `engine/page_tables.py` in place |
+| `mut_src560.py` | 29 source faults in `engine/page_tables.py` (each guard removed, pairing one row off, the cap counting raw characters, ...), the page-tables tests run against each. | printed: killed / SURVIVED per fault |
+| `hostile560.py` | 18 awkward layouts (an unread value mid-table, footnotes under the table, tabs, CRLF, three-line labels, two dose columns, ...): is each table called sure, and if so are its rows right? | printed per layout |
+
+What they found:
+- `mut.py`: on this PC (`core.autocrlf=true`) the old stale-scripts test already caught the `"\n"` split; #562's new
+  CRLF test is what catches it on an LF checkout.
+- `mut560.py`: before #560's last commit (3a12678) a second printed block pairing "2 kg" with "Third crate" passed the
+  labels-below test; after it, both variants fail it.
+- `mut_src560.py` at 3a12678: 18 of 29 killed. The 11 survivors were guards no fixture triggers (`stray`, `merged`,
+  `doubled`, `unread`, `tall <= 3`, the empty ratio, `outside`, `j in seen`, `t['mixed']`, printed tables extended up,
+  amount-cell continuation, `clip`'s 200-character line-end window). On #570's branch (c72268b, cut from main without
+  #560's tests) 6 survive, 4 of which #560's tests catch; "label continuation stops" no longer matches the code there.
+- `hostile560.py` at 3a12678: two layouts were rebuilt wrong while called sure. A value the amount pattern can't read
+  ("do not give", "-", "a capful") folded its row into the row above (`2 to 11 months Under 2 months | 1/4 tablet do not
+  give`), and a footnote under the table joined the last row. Both fixed in #570.
+
+Traps: run each from the root of the checkout under test (they use relative paths; `mut_src560.py` and `hostile560.py`
+say `../` in their docstrings because the checkout was a worktree inside the scratchpad). `mut_src560.py` rewrites
+`engine/page_tables.py` with LF endings and restores it from memory, so run `git checkout engine/page_tables.py` after
+it if it is interrupted. `mut.py` checks out commits with `-f` in the checkout it is given: use a throwaway worktree. In
+`hostile560.py` the "WRONG ROWS" lines for "labels are amounts too" and "adult and child dose" are the script's own
+header filter, not the engine (rule 3: left as it was).

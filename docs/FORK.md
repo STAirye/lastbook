@@ -949,7 +949,8 @@ English search words for other languages, tables read by row, as printed and dow
 model-level stress test is `tools/fork_chat_test.py` (3g), which needs the model and a test server.
 `app/tests/test_bridge.py` has `ForkSearchWords` (3h). `tools/fork_search_check.py` compares the first search on 20
 everyday prompts between two servers (3h); it needs no model. `tools/fork_table_test.py` asks 14 table questions against
-a test server and checks the amount (3j); it needs the model.
+a test server and checks the amount (3j); it needs the model. The fault checks behind the upstream test PRs #559–#562
+and the page-tables fix #570 are in `docs/evanesced/test-review-559-562/`.
 
 ## Open
 
