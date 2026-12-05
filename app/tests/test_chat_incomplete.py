@@ -238,7 +238,8 @@ const chat = fs.readFileSync(process.argv[1], 'utf8'), app = fs.readFileSync(pro
 const line = re => app.split('\n').find(l => re.test(l));
 const { events, breaks } = JSON.parse(process.argv[3]);
 const stubs = [line(/^const esc\s*=/), line(/^const fileUrl\s*=/), "const ico = () => '';", 'const clock = t => String(t);',
-  "const here = () => '#/ask';", 'const localStorage = { getItem: () => null, setItem() {} };', 'const addEventListener = () => {};',
+  "const here = () => '#/ask';", 'const localStorage = { getItem: () => null, setItem() {} };', 'const addEventListener = () => {}, removeEventListener = () => {};',
+  "const document = { scrollingElement: { style: {}, scrollHeight: 0 } }, scrollY = 0, innerHeight = 800, scrollBy = () => {}, scrollTo = () => {};",
   "const history = { replaceState() {} };", "const $ = () => null, $$ = () => [];", 'const matchMedia = () => ({});',
   'const requestAnimationFrame = () => {};', "const location = { origin: '' };","const api = async url => url.includes('status') ? { online: true } : { results: [] };"].join('\n');
 // send() redraws the page as it goes; here only what it keeps in the message matters.

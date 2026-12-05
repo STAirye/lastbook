@@ -917,7 +917,7 @@ then POST `{"messages": [...]}` to `/api/chat`. It answers as server-sent events
 - **Merge of upstream 1.1.26** (2026-12-05, from 1.1.25; conflicts in `README.md`, `web/chat.js`, `web/index.html`). `README.md`: the fork's own
   text kept, only the "upstream as of" line moved. `web/chat.js`: upstream's chat-scroll follow logic (#325: `look`/`keep`/`stick`)
   taken for the redraw, the fork's `ended` flag kept. `web/index.html`: `chat.js?v=` bumped to 25 past both sides. `server.py` and
-  `retrieval.py` (upstream's Germany spellings and rollback-journal fixes) merged cleanly.
+  `retrieval.py` (upstream's Germany spellings and rollback-journal fixes) merged cleanly. `app/tests/test_chat_incomplete.py`: its Node page stub gained `document.scrollingElement`, `scrollY`, `innerHeight`, `scrollBy`, `scrollTo` and `removeEventListener`, which upstream's scroll code now uses.
 - **Merge of upstream 1.1.25** (2026-12-04, from 1.1.20; conflicts in `web/` and the Linux build). `README.md`: the fork's own
   text kept, only the "upstream as of" line moved. `web/chat.js`: upstream's Stop-only-by-button, chats-list `side()` and
   offline fallback taken, the fork's `ended` / `incomplete` handling of an unfinished answer (PR #515) and the
