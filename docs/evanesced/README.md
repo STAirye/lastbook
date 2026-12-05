@@ -248,3 +248,33 @@ Output: **not archived.** The result lists personal data, and this fork is publi
 
 Traps: `ref@words.js` and `+@unittest.skipunless` are matches that are not addresses; a GUID-like WebView2 string matches
 too. Run it with `python -I` from the repo root (`python -I docs/evanesced/personal-email-scan/scan_emails.py <repo>`).
+
+### `medical-shorthands-probe/` (no FORK.md section yet: a question raised on #404, out of its scope; 2026-12-05)
+
+What PR #404's typo corrector and the two searches do with "give im epi" (epi = epinephrine). Run on part 3's head
+4e81d02 (`triage/3-typos`) with the Medium pack and main's meaning index (338,910 passages). The follow-up is the TODO
+item "Medical shorthands in search".
+
+| Script | What it did | Output |
+|---|---|---|
+| `probe_epi.py` | Starts the engine through `tools/search_eval/score.py`'s `start()` in hybrid mode and prints `typos.correct(q)` and `assistant.hybrid(q, 8)` for four questions. Its "keyword" line is wrong: it prints `server.query_groups(q)`, which returns the search terms, not results. | printed to the terminal |
+| `probe_epi2.py` | The keyword half done right: `server.find(q)`'s top 8, as score.py's `--search find`. Its page-count lines print `?` (`typos.words_for()` doesn't return a dict with `.get`). | printed to the terminal |
+
+Run from part 3's worktree: `python -B <this folder>/probe_epi.py <part 3 checkout> <sections folder>` with
+`LASTBOOK_DATA=<data folder>`. The sections folder is one that score.py's `--sections` built (or builds) outside the
+data folder.
+
+What it found:
+- The corrector leaves "give im epi", "im epi", "give im epipen" and "give him epi" as typed ("give" before "im" and
+  "epi" after it both keep "im": `IM_KEPT`). "im giving epi" becomes "i'm giving epi". "epi" is never changed, so #404
+  searches what main searches.
+- Nothing maps "epi" to epinephrine or adrenaline. "give im epi" gets no anaphylaxis page in either mode. Keyword:
+  Sphere, Basic Emergency Care, MSF Measles, BEC Quick Cards, status epilepticus, the NWCG pocket guide, epilepsy
+  medicines, Abortion. Hybrid: Sphere ×2, the FEMA nuclear detonation guidance ×2, MSF Measles, a process-heating
+  sourcebook ×2, the IFRC first aid guidelines.
+- Spelled out, it does better. "give im adrenaline", hybrid: BEC Quick Cards, Basic Emergency Care, BEC ABCDE, BEC Shock,
+  the green medicine pages. "give im epinephrine": BEC and the medicine pages, then measles pages. "give epipen",
+  keyword: First Aid first, then Microbiology and a writing guide.
+
+Traps: needs part 3's code (`engine/typos.py`) and score.py's `start()`; a meaning model and index in the data folder for
+hybrid. The bugs above are left as they were (rule 3).
