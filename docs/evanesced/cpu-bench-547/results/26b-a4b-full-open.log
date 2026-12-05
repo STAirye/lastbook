@@ -1,0 +1,25 @@
+onnxruntime telemetry: ORT_DISABLE_TELEMETRY set, disable_telemetry_events called (onnxruntime 1.32.0); its calls that write events to Windows are replaced before it loads (engine/quiet_onnx.py)
+local AI: fit {"status": "fits", "ram_total": 34237374464, "device_bytes": 0, "host_bytes": 9601677248, "needs": 20866100960, "model_bytes": 9601677248, "placement": [{"device": "computer memory", "bytes": 18181746400}], "host_overrides": 0, "n_gpu_layers": -1, "fits": true}
+BENCH: status {"name": "Gemma 4 26B A4B (Unsloth 4-bit, UD-Q4_K_M)", "file": "gemma-4-26B-A4B-it-UD-Q4_K_M.gguf", "size": 16947541728, "state": "stopped", "pct": null, "message": "", "found_at": "models", "enabled": true, "runtime": true, "needs_bytes": 20866100960, "ram_total": 34237374464, "placement": [{"device": "computer memory", "bytes": 18181746400}], "load_s": null, "places": ["models", "LastbookData"]}
+BENCH: turn long, no limits (includes model load) start
+local AI: ready {"ev": "ready", "n_ctx": 16384, "desc": "gemma4 26B.A4B Q4_K - Medium", "threads": 8, "load_ms": 6641, "ram_free": 8551370752, "load_s": 7.3}
+local AI phase: {"phase":"queued","request_id":1,"at_monotonic_s":56116.149377,"at_unix_s":1795938110.730939}
+local AI phase: {"phase":"prompt","request_id":1,"queue_ms":0,"at_monotonic_s":56116.151155,"at_unix_s":1795938110.732718}
+local AI phase: {"phase":"prompt","request_id":1,"queue_ms":0,"at_monotonic_s":56116.152168,"at_unix_s":1795938110.733731}
+local AI phase: {"phase":"prompt","request_id":1,"queue_ms":0,"n_prompt":4717,"n_reused":0,"at_monotonic_s":56116.164214,"at_unix_s":1795938110.745777}
+local AI phase: {"phase":"prompt","request_id":1,"queue_ms":0,"n_prompt":4717,"n_processed":2048,"at_monotonic_s":56168.366291,"at_unix_s":1795938162.94786}
+local AI phase: {"phase":"prompt","request_id":1,"queue_ms":0,"n_prompt":4717,"n_processed":4096,"at_monotonic_s":56217.830454,"at_unix_s":1795938212.412022}
+local AI phase: {"phase":"prompt","request_id":1,"queue_ms":0,"n_prompt":4717,"n_processed":4717,"at_monotonic_s":56233.850189,"at_unix_s":1795938228.431757}
+local AI phase: {"phase":"generation","request_id":1,"queue_ms":0,"prompt_ms":117697,"n_prompt":4717,"n_reused":0,"at_monotonic_s":56233.850353,"at_unix_s":1795938228.431916}
+local AI phase: {"phase":"complete","request_id":1,"reason":"eog","queue_ms":0,"total_ms":244942,"prompt_ms":117697,"gen_ms":127241,"first_token_ms":117774,"n_prompt":4717,"n_reused":0,"n_gen":937,"at_monotonic_s":56361.09144,"at_unix_s":1795938355.673006}
+BENCH: turn long, no limits (includes model load) end after 254.4 s: {"t": 254.42, "type": "done", "invalid": [], "tools": [], "latency": {"first_token_s": 127.26, "total_s": 254.42, "rounds": [{"phase": "complete", "request_id": 1, "reason": "eog", "queue_ms": 0, "total_ms": 244942, "prompt_ms": 117697, "gen_ms": 127241, "first_token_ms": 117774, "n_prompt": 4717, "
+BENCH: turn follow-up, no limits start
+local AI phase: {"phase":"queued","request_id":2,"at_monotonic_s":56361.904912,"at_unix_s":1795938356.486475}
+local AI phase: {"phase":"prompt","request_id":2,"queue_ms":0,"at_monotonic_s":56361.906524,"at_unix_s":1795938356.488087}
+local AI phase: {"phase":"prompt","request_id":2,"queue_ms":0,"at_monotonic_s":56361.91806,"at_unix_s":1795938356.499623}
+local AI phase: {"phase":"prompt","request_id":2,"queue_ms":0,"n_prompt":7455,"n_reused":923,"at_monotonic_s":56365.091723,"at_unix_s":1795938359.673287}
+local AI phase: {"phase":"prompt","request_id":2,"queue_ms":0,"n_prompt":7455,"n_processed":2971,"at_monotonic_s":56410.695291,"at_unix_s":1795938405.27686}
+BENCH: available memory 0.3 GB, killing the runner
+local AI: the program ended with code 1
+local AI phase: {"phase":"error","request_id":2,"code":"runner_exit","queue_ms":0,"total_ms":96346,"at_monotonic_s":56458.251592,"at_unix_s":1795938452.83316}
+BENCH: turn follow-up, no limits end after 97.2 s: {"t": 97.16, "type": "error", "error": "runner_exit", "reason": "runner_exit", "request_id": 2, "text": "The local AI stopped unexpectedly. Ask again to restart it."}

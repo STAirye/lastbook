@@ -1,0 +1,54 @@
+onnxruntime telemetry: ORT_DISABLE_TELEMETRY set, disable_telemetry_events called (onnxruntime 1.32.0); its calls that write events to Windows are replaced before it loads (engine/quiet_onnx.py)
+local AI: fit {"status": "fits", "ram_total": 34237374464, "device_bytes": 0, "host_bytes": 9601677248, "needs": 20866100960, "model_bytes": 9601677248, "placement": [{"device": "computer memory", "bytes": 18181746400}], "host_overrides": 0, "n_gpu_layers": -1, "fits": true}
+BENCH: status {"name": "Gemma 4 26B A4B (Unsloth 4-bit, UD-Q4_K_M)", "file": "gemma-4-26B-A4B-it-UD-Q4_K_M.gguf", "size": 16947541728, "state": "stopped", "pct": null, "message": "", "found_at": "models", "enabled": true, "runtime": true, "needs_bytes": 20866100960, "ram_total": 34237374464, "placement": [{"device": "computer memory", "bytes": 18181746400}], "load_s": null, "places": ["models", "LastbookData"]}
+BENCH: turn short (includes model load) start
+local AI: ready {"ev": "ready", "n_ctx": 16384, "desc": "gemma4 26B.A4B Q4_K - Medium", "threads": 8, "load_ms": 7030, "ram_free": 8050712576, "load_s": 7.7}
+local AI phase: {"phase":"queued","request_id":1,"at_monotonic_s":55469.671903,"at_unix_s":1795937464.253465}
+local AI phase: {"phase":"prompt","request_id":1,"queue_ms":0,"at_monotonic_s":55469.673444,"at_unix_s":1795937464.255008}
+local AI phase: {"phase":"prompt","request_id":1,"queue_ms":0,"at_monotonic_s":55469.673877,"at_unix_s":1795937464.25544}
+local AI phase: {"phase":"prompt","request_id":1,"queue_ms":0,"n_prompt":7299,"n_reused":0,"at_monotonic_s":55469.692694,"at_unix_s":1795937464.274257}
+local AI phase: {"phase":"prompt","request_id":1,"queue_ms":0,"n_prompt":7299,"n_processed":2048,"at_monotonic_s":55517.776751,"at_unix_s":1795937512.358317}
+local AI phase: {"phase":"prompt","request_id":1,"queue_ms":0,"n_prompt":7299,"n_processed":4096,"at_monotonic_s":55564.600456,"at_unix_s":1795937559.182024}
+local AI phase: {"phase":"prompt","request_id":1,"queue_ms":0,"n_prompt":7299,"n_processed":6144,"at_monotonic_s":55609.990531,"at_unix_s":1795937604.5721}
+local AI phase: {"phase":"prompt","request_id":1,"queue_ms":0,"n_prompt":7299,"n_processed":7299,"at_monotonic_s":55636.942613,"at_unix_s":1795937631.524181}
+local AI phase: {"phase":"generation","request_id":1,"queue_ms":0,"prompt_ms":167270,"n_prompt":7299,"n_reused":0,"at_monotonic_s":55636.943916,"at_unix_s":1795937631.525479}
+BENCH: available memory 0.3 GB, killing the runner
+local AI: the program ended with code 1
+local AI phase: {"phase":"error","request_id":1,"code":"runner_exit","queue_ms":0,"total_ms":170865,"at_monotonic_s":55640.537178,"at_unix_s":1795937635.118748}
+BENCH: turn short (includes model load) end after 179.1 s: {"t": 179.1, "type": "error", "error": "runner_exit", "reason": "runner_exit", "incomplete": "interrupted", "request_id": 1, "text": "The local AI stopped unexpectedly. Ask again to restart it.", "verified_sources": [], "verified_notice": "", "invalid": [], "answer_chars": 59}
+BENCH: turn long start
+local AI: ready {"ev": "ready", "n_ctx": 16384, "desc": "gemma4 26B.A4B Q4_K - Medium", "threads": 8, "load_ms": 6591, "ram_free": 8311709696, "load_s": 7.3}
+local AI phase: {"phase":"queued","request_id":2,"at_monotonic_s":55649.524704,"at_unix_s":1795937644.106266}
+local AI phase: {"phase":"prompt","request_id":2,"queue_ms":0,"at_monotonic_s":55649.525883,"at_unix_s":1795937644.107446}
+local AI phase: {"phase":"prompt","request_id":2,"queue_ms":0,"at_monotonic_s":55649.526251,"at_unix_s":1795937644.107814}
+local AI phase: {"phase":"prompt","request_id":2,"queue_ms":0,"n_prompt":4717,"n_reused":0,"at_monotonic_s":55649.537659,"at_unix_s":1795937644.119222}
+local AI phase: {"phase":"prompt","request_id":2,"queue_ms":0,"n_prompt":4717,"n_processed":2048,"at_monotonic_s":55700.242174,"at_unix_s":1795937694.823743}
+local AI phase: {"phase":"prompt","request_id":2,"queue_ms":0,"n_prompt":4717,"n_processed":4096,"at_monotonic_s":55748.309639,"at_unix_s":1795937742.891207}
+local AI phase: {"phase":"prompt","request_id":2,"queue_ms":0,"n_prompt":4717,"n_processed":4717,"at_monotonic_s":55764.998252,"at_unix_s":1795937759.579821}
+local AI phase: {"phase":"generation","request_id":2,"queue_ms":0,"prompt_ms":115472,"n_prompt":4717,"n_reused":0,"at_monotonic_s":55764.998619,"at_unix_s":1795937759.580182}
+BENCH: available memory 0.3 GB, killing the runner
+local AI: the program ended with code 1
+local AI phase: {"phase":"error","request_id":2,"code":"runner_exit","queue_ms":0,"total_ms":196541,"at_monotonic_s":55846.066433,"at_unix_s":1795937840.648}
+BENCH: turn long end after 205.5 s: {"t": 205.53, "type": "error", "error": "runner_exit", "reason": "runner_exit", "incomplete": "interrupted", "request_id": 2, "text": "The local AI stopped unexpectedly. Ask again to restart it.", "verified_sources": [{"doc_id": "med-68adb7585ea5d7e0", "title": "Basic Emergency Care - Approach to th
+BENCH: turn stop 5 s into reading the question start
+local AI: ready {"ev": "ready", "n_ctx": 16384, "desc": "gemma4 26B.A4B Q4_K - Medium", "threads": 8, "load_ms": 6192, "ram_free": 8354172928, "load_s": 7.0}
+local AI phase: {"phase":"queued","request_id":3,"at_monotonic_s":55854.308669,"at_unix_s":1795937848.890231}
+local AI phase: {"phase":"prompt","request_id":3,"queue_ms":0,"at_monotonic_s":55854.310596,"at_unix_s":1795937848.892159}
+local AI phase: {"phase":"prompt","request_id":3,"queue_ms":0,"at_monotonic_s":55854.311674,"at_unix_s":1795937848.893237}
+local AI phase: {"phase":"prompt","request_id":3,"queue_ms":0,"n_prompt":5552,"n_reused":0,"at_monotonic_s":55854.326638,"at_unix_s":1795937848.908201}
+local AI phase: {"phase":"cancelling","request_id":3,"reason":"cancel","queue_ms":0,"total_ms":5098,"at_monotonic_s":55859.40718,"at_unix_s":1795937853.988749}
+local AI phase: {"phase":"cancelled","request_id":3,"reason":"cancel","queue_ms":0,"total_ms":5148,"prompt_ms":5145,"gen_ms":0,"n_prompt":5552,"n_reused":0,"n_gen":0,"at_monotonic_s":55859.457606,"at_unix_s":1795937854.039169}
+BENCH: turn stop 5 s into reading the question end after 13.4 s: {"t": 13.39, "type": "stopped", "reason": "cancel", "request_id": 3}
+BENCH: turn next question after the stop start
+local AI phase: {"phase":"queued","request_id":4,"at_monotonic_s":55860.138965,"at_unix_s":1795937854.720527}
+local AI phase: {"phase":"prompt","request_id":4,"queue_ms":0,"at_monotonic_s":55860.140437,"at_unix_s":1795937854.722}
+local AI phase: {"phase":"prompt","request_id":4,"queue_ms":0,"at_monotonic_s":55860.140873,"at_unix_s":1795937854.722436}
+local AI phase: {"phase":"prompt","request_id":4,"queue_ms":0,"n_prompt":7299,"n_reused":0,"at_monotonic_s":55860.158906,"at_unix_s":1795937854.740469}
+local AI phase: {"phase":"prompt","request_id":4,"queue_ms":0,"n_prompt":7299,"n_processed":2048,"at_monotonic_s":55907.796635,"at_unix_s":1795937902.378201}
+local AI phase: {"phase":"prompt","request_id":4,"queue_ms":0,"n_prompt":7299,"n_processed":4096,"at_monotonic_s":55950.972546,"at_unix_s":1795937945.554112}
+local AI phase: {"phase":"prompt","request_id":4,"queue_ms":0,"n_prompt":7299,"n_processed":6144,"at_monotonic_s":55995.657866,"at_unix_s":1795937990.239434}
+local AI phase: {"phase":"prompt","request_id":4,"queue_ms":0,"n_prompt":7299,"n_processed":7299,"at_monotonic_s":56022.913363,"at_unix_s":1795938017.49493}
+local AI phase: {"phase":"generation","request_id":4,"queue_ms":0,"prompt_ms":162772,"n_prompt":7299,"n_reused":0,"at_monotonic_s":56022.913525,"at_unix_s":1795938017.495088}
+local AI phase: {"phase":"complete","request_id":4,"reason":"eog","queue_ms":0,"total_ms":204133,"prompt_ms":162772,"gen_ms":41359,"first_token_ms":162774,"n_prompt":7299,"n_reused":0,"n_gen":307,"at_monotonic_s":56064.272862,"at_unix_s":1795938058.85443}
+BENCH: turn next question after the stop end after 204.8 s: {"t": 204.81, "type": "done", "invalid": [], "tools": [], "latency": {"first_token_s": 163.46, "total_s": 204.81, "rounds": [{"phase": "complete", "request_id": 4, "reason": "eog", "queue_ms": 0, "total_ms": 204133, "prompt_ms": 162772, "gen_ms": 41359, "first_token_ms": 162774, "n_prompt": 7299, "n
+local AI: stopping (benchmark finished)

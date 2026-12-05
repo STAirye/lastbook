@@ -1,0 +1,51 @@
+diff --git a/assistant.py b/assistant.py
+index 20a8839..e6f1f97 100644
+--- a/assistant.py
++++ b/assistant.py
+@@ -106,6 +106,22 @@ def _fts(q, limit=80, kinds=None):
+     return rows
+ 
+ 
++LONG_PAGE = 20000  # characters; a typical page is ~2,400. Above this a "page" is a whole book (Gutenberg HTML)
++_LONG = None
++
++
++def _long_pages():
++    """(doc_id, page) of HTML pages longer than LONG_PAGE: they hold nearly every word, so they match any question."""
++    global _LONG
++    if _LONG is None:
++        cat = S.catalog()['by_id']
++        con = sqlite3.connect(ro_uri(S.library.DB), uri=True)
++        _LONG = {(d, p) for d, p in con.execute('SELECT doc_id, page FROM pages WHERE length(body) > ?', (LONG_PAGE,))
++                 if cat.get(d, {}).get('kind') == 'html'}
++        con.close()
++    return _LONG
++
++
+ def _allowed(kind):
+     cat = S.catalog()['by_id']
+     ok = {'any': None, 'manual': ('pdf', 'html', 'pptx'), 'video': ('video', 'transcript')}.get(kind or 'any')
+@@ -118,8 +134,10 @@ def hybrid(q, k=8, kind='any', doc=None):
+     allowed = _allowed(kind)
+     if doc:
+         allowed = (lambda base: (lambda d: d == doc and base(d)))(allowed)
+-    kw = []
++    kw, long_kw = [], []
++    long_pages = _long_pages()
+     for doc_id, page, snip in _fts(q, 120):
++        dest = long_kw if (doc_id, page) in long_pages else kw  # a whole-book page goes after every real page
+         r = cat['by_id'].get(doc_id)
+         if not r:
+             continue
+@@ -130,8 +148,9 @@ def hybrid(q, k=8, kind='any', doc=None):
+             doc_id, page = v['id'], None
+         if not allowed(doc_id):
+             continue
+-        kw.append((doc_id, page if cat['by_id'][doc_id]['kind'] == 'pdf' else None, None, snip))
+-    sem = INDEX.semantic(q, 80, allowed) if INDEX else []
++        dest.append((doc_id, page if cat['by_id'][doc_id]['kind'] == 'pdf' else None, None, snip))
++    kw += long_kw
++    sem =INDEX.semantic(q, 80, allowed) if INDEX else []
+     sem_l = [(s['doc_id'], s['page'] if cat['by_id'][s['doc_id']]['kind'] == 'pdf' else None, s['t'], s['text'], s['sem']) for s in sem]
+     key = lambda d, p, t: (d, p, None if t is None else int(t // 45))
+     qwords = [w for w in re.findall(r'[a-z0-9-]{3,}', q.lower()) if w not in S.STOP]

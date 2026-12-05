@@ -1,0 +1,1774 @@
+diff --git a/tools/guide_search_bench/.gitattributes b/tools/guide_search_bench/.gitattributes
+new file mode 100644
+index 0000000..9d57b76
+--- /dev/null
++++ b/tools/guide_search_bench/.gitattributes
+@@ -0,0 +1,3 @@
++reference.json -text
++heldout.json -text
++FROZEN.sha256 -text
+diff --git a/tools/guide_search_bench/FROZEN.sha256 b/tools/guide_search_bench/FROZEN.sha256
+new file mode 100644
+index 0000000..86be454
+--- /dev/null
++++ b/tools/guide_search_bench/FROZEN.sha256
+@@ -0,0 +1,2 @@
++9abbfc3e03ec575ba281484de456463e72f34d237641be8d43cbd6b74d8914b1 *reference.json
++22878299d7a7b77ac6c2bb84b6e4df41b934bd2ae57aa121b98cda8bc7694ce0 *heldout.json
+diff --git a/tools/guide_search_bench/README.md b/tools/guide_search_bench/README.md
+new file mode 100644
+index 0000000..a6fd2fb
+--- /dev/null
++++ b/tools/guide_search_bench/README.md
+@@ -0,0 +1,62 @@
++# Guide-search benchmark (#333)
++
++A paired benchmark for changes to the guide search (`web/words.js` `rankTopics`, the "Start with a guide" list).
++It compares several versions ("arms") on the same searches. The outcome is whether the **first result is a right
++answer**, not merely a different one. The branch this lives on also carries the rule being tested: a start-of-word
++match counts half (see the comment above `scorer` in `web/words.js`).
++
++## Rerun
++
++From the repository root, with `origin` pointing at Immortal-Protocols/lastbook (otherwise add `--remote NAME`):
++
++```
++git fetch origin main
++python3 -B tools/guide_search_bench/bench.py --units --out bench.json \
++  A=origin/main \
++  B=origin/main+328+338+339 \
++  C=origin/main@web/words.js \
++  D=origin/main+328+338+339@web/words.js
++```
++
++On main 4cb8a20, arm B was `+322+326+327+328+330+331+332+335+338+339+432+455`. Most of those are merged now, so
++B lists only the guide PRs still open. `RESULTS.md` has both runs.
++
++- `A` is main.
++- `B` is main with the listed guide PRs merged in that order, in a temporary worktree. Every merge must be clean.
++- `C` is main's guides with this branch's `web/words.js`.
++- `D` is B with this branch's `web/words.js`.
++
++An arm is `BASE[+PR...][@words.js]`. Pull request heads are fetched from the remote as `pull/N/head` and kept under
++`refs/guide-search-bench/`. Use `--dev` to leave the held-out set out while tuning.
++
++`python3 -B tools/guide_search_bench/sweep.py` reruns the variant sweep that chose the weights. It uses the
++development sets only.
++
++Needs git, node and Python 3.9+. No library or data folder is needed.
++
++## What is measured
++
++| set | n | answers |
++|---|---|---|
++| primary | 17 | #430's false matches. #430's right answers where it has them; `reference.json`'s own for the rest, each with a one-line reason |
++| secondary | 24 | the other #333 and #432 searches; exploratory |
++| held-out trap | 67 | short words that start an unrelated longer guide word (`heldout.json`) |
++| held-out keep | 59 | short or half-typed words whose longer guide word is the right one (`heldout.json`) |
++| controls | ~4,600 | every search in `app/tests/test_topic_search*.py` of every arm, plus #430's KEEP rows |
++
++`reference.json` and `heldout.json` were written before any arm ran. Their SHA-256 is in `FROZEN.sha256`, and
++`bench.py` refuses to run if either changed. `.gitattributes` keeps their bytes as committed. The held-out answers
++were judged by the author of the rule, so **they need an independent reader**. Corrections are welcome, but as a new
++file with new hashes, not as edits to these.
++
++An answer is `guide/choice`, `guide/` (the guide with no choice), or `NONE` (no guide: right only where it is
++listed, which means where no guide covers the subject).
++
++For the controls, a changed first result is listed but is not counted as a loss. A loss is a test assertion that
++fails (`--units`). Arm A's test suite runs on every arm, and each merged arm's own suite also runs on that arm.
++#430's test file is read from #430's pull request head at run time.
++
++Statistics: exact McNemar on the discordant pairs, and the clustered McNemar of Durkalski et al. (2003), clustered
++by the short word involved (pain, fall, rat …), with an exact sign-flip p.
++
++Results of the last run: `RESULTS.md`.
+diff --git a/tools/guide_search_bench/RESULTS.md b/tools/guide_search_bench/RESULTS.md
+new file mode 100644
+index 0000000..86fabb0
+--- /dev/null
++++ b/tools/guide_search_bench/RESULTS.md
+@@ -0,0 +1,110 @@
++# Results
++
++## Rerun 2026-11-27, main 51658f5 (after #322, #326, #327, #330, #331, #332, #335, #430, #432, #455 merged)
++
++```
++python3 -B tools/guide_search_bench/bench.py --units --out bench.json A=origin/main B=origin/main+328+338+339 \
++  C=origin/main@web/words.js D=origin/main+328+338+339@web/words.js \
++  A347=origin/main+347 C347=origin/main+347@web/words.js
++```
++
++Arms: A = main; B = main + the guide PRs still open (#328, #338, #339; all clean); C = main + this branch's
++`web/words.js` (main's `web/words.js` has not changed since 4cb8a20, so the rule applies as it is); D = B + C; A347
++and C347 = main + #347's tests, without and with the rule.
++
++| set | A | B | C | D | C vs A (A only : C only) | D vs B |
++|---|---|---|---|---|---|---|
++| #430's 17 false matches | 11 | 12 | 12 | 13 | 0 : 1, p = 1 | 0 : 1, p = 1 |
++| other #333 / #432 searches (24) | 13 | 13 | 16 | 16 | 0 : 3, p = 0.25 | 0 : 3, p = 0.25 |
++| held-out traps (67) | 21 | 21 | 25 | 25 | 1 : 5, p = 0.22 (clustered 0.375) | 1 : 5, p = 0.22 |
++| held-out useful prefixes (59) | 49 | 49 | 49 | 49 | no change | no change |
++
++- **#430's rows.** The merged guide PRs fix 11 of 17. The rule adds `war` only, and #328 adds `want to die`.
++  Still wrong in every arm: `ear infection`, `head lice`, `bat in house` and `car stuck in snow`. Under the rule,
++  `head lice` and `bat in house` leave their unrelated guide, but not for a right one.
++- **Other searches.** The rule adds `ear pain`, `bat` and `mold after flood`.
++- **Held-out traps.** The rule fixes `ear bleeding`, `war zone`, `civil war`, `loo roll` and `the loo is blocked`,
++  and loses `pot plants` (now the wild-plants choice). The same gain holds on top of B.
++- **Controls.** Main's test assertions that fail under the rule:
++  - `volcanic ash` and `fires after an earthquake`: real losses, unchanged.
++  - `generator gas can storage` and `bleeding won't stop after a chainsaw accident`: pinned emergency baselines
++    move, unchanged.
++  - `ice pack`: new. Main now pins it to the suspicious-package choice ("pack" starts "package"); the rule gives the
++    packing choice. Both are wrong by reference.json (sprain or heat illness), so it is not counted as a loss.
++  - B and D also fail `test_context_never_holds_a_life_threat` on #328's context entry `live`; B's own suite passes.
++- **#347's tests.** They pass on main. Under the rule, all 11 of its useful prefix searches hold (`cook`, `warm`,
++  `dry`, `air con`, `car battery` …). Its known-misses check fails for 6 of the 7 listed searches: `want to die`,
++  `ear infection`, `ear pain`, `head lice`, `bat in house` and `war` no longer open the unrelated choice. That is the
++  change the list is meant to flag, but only `war` lands on a right answer. `out of diapers` does not move.
++
++So on current main the rule's case is the held-out traps (5 : 1) and `war`, against the same two control losses.
++A narrower revision would need to keep those gains, fix `volcanic ash` and `fires after an earthquake`, and leave
++`ice pack` as main pins it.
++
++## Rerun 2026-11-24, main 4cb8a20, with #455 in arm B
++
++The command in `README.md` at that commit. Arms: A = main; B = main + #322, #326, #327, #328, #330, #331, #332, #335, #338, #339,
++#432, #455 (all clean); C = main + this branch's `web/words.js`; D = B + C. Count = searches whose first result is
++right. p = exact McNemar on the discordant pairs (in brackets: clustered by short word, exact).
++
++| set | A | B | C | D | C vs B (B only : C only) | D vs B |
++|---|---|---|---|---|---|---|
++| #430's 17 false matches | 0 | 12 | 7 | 13 | 6 : 1, p = 0.125 (0.19) | 0 : 1, p = 1 |
++| other #333 / #432 searches (24) | 7 | 13 | 14 | 16 | 3 : 4, p = 1 (1) | 0 : 3, p = 0.25 |
++| held-out traps (67) | 19 | 21 | 24 | 25 | 1 : 4, p = 0.375 (0.5) | 1 : 5, p = 0.22 |
++| held-out useful prefixes (59) | 46 | 49 | 46 | 49 | 3 : 0, p = 0.25 | 0 : 0 |
++
++Against main: B 12 : 0 on #430's rows (p = 0.0005), C 7 : 0 (p = 0.016; clustered 0.063), D 13 : 0 (p = 0.0002).
++On the held-out traps: B 2 : 0 (p = 0.5), C 6 : 1 (p = 0.125), D 7 : 1 (p = 0.07).
++
++**#430's rows.**
++- C fixes `stomach pain`, `left arm pain`, `fall from ladder`, `the loo wont flush`, `rat bite`, `rat poison` and
++  `war`.
++- B fixes all of those except `war`, plus `elderly fall`, `want to die`, `what to pack`, `out of formula`,
++  `ran out of insulin` and `high fever`.
++- D adds `war` to B.
++- No arm fixes `ear infection`, `head lice`, `bat in house` or `car stuck in snow`.
++
++**Controls.** #430's 9 KEEP rows hold in every arm. Main's test assertions that fail:
++
++| search | B | C | D |
++|---|---|---|---|
++| `volcanic ash` (volcano → wildfire smoke; relied on ash/ashfall) | pass | **fail** | **fail** |
++| `fires after an earthquake` (earthquake, after → home is damaged; relied on after/aftershocks) | pass | **fail** | **fail** |
++| `generator gas can storage` (pinned baseline: small engines → run a generator safely; still not Poisoning) | pass | fail | fail |
++| `bleeding won't stop after a chainsaw accident` (pinned baseline: earthquake → shock; an improvement) | pass | fail | fail |
++| `test_context_never_holds_a_life_threat`: context entry `live` (structural, from B's content; B's own suite updates it) | fail | pass | fail |
++
++B passes its own suite. D fails B's own suite in the four searches above and five more. B pins these to results
++that came from a start-of-word match: `dog wants to die`, `my dog wants to die`, `dog not breathing i want to die`
++and `cat is not breathing and i want to die` keep "special diets" listed (die/diets), and `ice pack` is pinned to
++the suspicious-package choice (pack/package).
++
++## What changed since the #333 comment of 2026-11-24 17:49 UTC
++
++- B now includes #455. That moves `rat bite`, `out of formula` and `ran out of insulin` to their right answers in
++  B (and in D). Nothing else changes in any set.
++- #430's rows: B 9 → 12, D 11 → 13. C vs B was 2 : 4 (p = 0.69); it is now 1 : 6 (p = 0.125). B is ahead on the
++  rows it was written for, still not significantly. D's gain over B is now 1 : 0 (`war`) instead of 2 : 0
++  (`rat bite` is now in B).
++- Secondary, held-out traps and held-out prefixes: unchanged.
++- Controls: same losses as before. The earlier run also reported 7 failures of `test_validate_topics` in every
++  arm. They came from the old harness's partial copy of the repository, not from any arm, and are gone.
++- The two real control losses for the rule (`volcanic ash`, `fires after an earthquake`) are still open.
++
++## Variant sweep (`sweep.py`, development sets only)
++
++| variant | #430's rows | other #333 | searches failing a test |
++|---|---|---|---|
++| last word only, 0.5 | 7 | 14 | 6 |
++| others 0.25, last 0.5 | 7 | 14 | 5 |
++| last word only, 0.75 | 6 | 12 | 5 |
++| last word only, 1 | 4 | 9 | 6 |
++| last word only, 0.5, no endings | 7 | 14 | 10 |
++| last word only, 0.5, with stems | 7 | 13 | 22 |
++| last word only, 0.5, no joining | 7 | 14 | 8 |
++| **every word 0.5 (the rule)** | **7** | **14** | **4** |
++
++The rule was fixed before the held-out set first ran. It is still mildly in-sample on #430's rows and on the
++controls, which is why the held-out set is the comparison to weigh most. 17 rows is a pilot: an exact McNemar test
++needs at least a 6 : 0 split to reach p < 0.05.
+diff --git a/tools/guide_search_bench/bench.py b/tools/guide_search_bench/bench.py
+new file mode 100644
+index 0000000..10dc0bf
+--- /dev/null
++++ b/tools/guide_search_bench/bench.py
+@@ -0,0 +1,266 @@
++#!/usr/bin/env python3
++"""Paired benchmark of guide-search changes (#333): several arms side by side, scored against frozen answers.
++
++    python3 -B tools/guide_search_bench/bench.py [--remote origin] [--dev] [--units] [--out FILE] NAME=ARM ...
++
++An ARM is BASE[+N+N...][@WORDS]:
++  BASE     a git ref of this repository (origin/main, a branch, a commit)
++  +N       upstream pull request N, fetched from --remote as pull/N/head and merged onto BASE in a temporary
++           worktree (merges must be clean). Fetched heads are kept as refs/guide-search-bench/pr-N
++  @WORDS   a words.js file to use instead of the arm's own web/words.js (a path, relative to the current folder)
++The first arm is the baseline the controls are compared with (normally plain main).
++
++Sets, all public and in this folder:
++  primary     #430's 17 false matches (right answers from #430 where it has them, reference.json's own otherwise)
++  secondary   the other #333 and #432 searches; exploratory
++  held-out    heldout.json: 67 short-word traps and 59 useful prefix searches, written before any arm ran
++  controls    every search in app/tests/test_topic_search*.py of every arm, plus #430's KEEP rows (read from
++              pull/430/head at run time); outcome = the same first result as the baseline arm
++reference.json and heldout.json are checked against FROZEN.sha256 before anything runs.
++
++--dev      leave the held-out set out (for tuning; the held-out set is meant to be run once, on a fixed rule)
++--units    also run the topic-search tests (with #430's) in each arm: the baseline arm's suite on every arm, and
++           the arm's own suite where it merges pull requests; lists every failing search by name
++--out      write every row and table as JSON
++
++Statistics: exact two-sided McNemar on the discordant pairs, and the clustered McNemar of Durkalski, Palesch,
++Lipsitz and Rust (2003, Stat Med 22:2417-2428), clustered by the short word a row is about, with its exact
++sign-flip p. Needs git, node and Python 3.9+; no data folder, no network beyond the git fetches.
++"""
++import hashlib, io, json, math, re, shutil, subprocess, sys, tarfile, tempfile
++from pathlib import Path
++
++HERE = Path(__file__).resolve().parent
++ROOT = HERE.parents[1]
++RUNNER = 'app/tests/topic_search_emergency.mjs'
++SUITES = ['app.tests.test_topic_search', 'app.tests.test_topic_search_emergency', 'app.tests.test_topic_search_prefix']
++
++
++def git(*a, binary=False, cwd=ROOT):
++    r = subprocess.run(['git', '-C', str(cwd), *a], capture_output=True,
++                       **({} if binary else {'text': True, 'encoding': 'utf-8'}))
++    if r.returncode:
++        err = r.stderr.decode('utf-8', 'replace') if binary else r.stderr
++        sys.exit(f'git {" ".join(a)} failed: {err}')
++    return r.stdout
++
++
++def pr_ref(remote, n):
++    git('fetch', '-q', remote, f'+pull/{n}/head:refs/guide-search-bench/pr-{n}')
++    return f'refs/guide-search-bench/pr-{n}'
++
++
++def extract(ref, paths, into):
++    with tarfile.open(fileobj=io.BytesIO(git('archive', '--format=tar', ref, *paths, binary=True))) as t:
++        if sys.version_info >= (3, 12):
++            t.extractall(into, filter='data')
++        else:
++            t.extractall(into)
++
++
++class Arm:
++    """One arm, built into a folder: its guides, web/, app/tests (its own suite) and the words.js it runs."""
++
++    def __init__(self, name, spec, remote, tmp):
++        self.name, self.spec = name, spec
++        base, _, words = spec.partition('@')
++        base, *prs = base.split('+')
++        self.dir = Path(tmp) / name
++        ref = base
++        if prs:
++            wt = Path(tmp) / f'{name}-merge'
++            git('worktree', 'add', '-q', '--detach', str(wt), base)
++            try:
++                for n in prs:
++                    r = subprocess.run(['git', '-C', str(wt), '-c', 'user.name=bench', '-c', 'user.email=bench@localhost',
++                                        'merge', '-q', '--no-edit', pr_ref(remote, n)], capture_output=True, text=True, encoding='utf-8')
++                    if r.returncode:
++                        sys.exit(f'arm {name}: #{n} does not merge cleanly onto {base}:\n{r.stdout}{r.stderr}')
++                ref = git('rev-parse', 'HEAD', cwd=wt).strip()
++            finally:
++                git('worktree', 'remove', '--force', str(wt))
++        self.sha = git('rev-parse', '--short', ref).strip()
++        extract(ref, ['content/topics', 'web', 'app/tests'], self.dir)
++        if words:
++            (self.dir / 'web' / 'words.js').write_bytes(Path(words).read_bytes())
++        self.words = Path(words).name if words else None
++        self.topics = [json.loads(p.read_text(encoding='utf-8')) for p in sorted((self.dir / 'content' / 'topics').glob('*.json'))]
++        self.stop = re.search(r"const QSTOP = new Set\('([^']*)'\.split", (self.dir / 'web' / 'app.js').read_text(encoding='utf-8')).group(1).split(' ')
++
++    def label(self):
++        return f'{self.spec} ({self.sha}{", words=" + self.words if self.words else ""})'
++
++    def first(self, queries):
++        """First result of each search, as 'guide/choice' ('guide/' with no choice, 'NONE' with no guide)."""
++        cases = self.dir / 'cases.json'
++        cases.write_text(json.dumps({'stop': self.stop, 'topics': self.topics, 'questions': queries}, ensure_ascii=False), encoding='utf-8')
++        p = subprocess.run([shutil.which('node') or sys.exit('needs node on PATH'), str(self.dir / RUNNER),
++                            str(self.dir / 'web' / 'words.js'), str(cases)], capture_output=True, text=True, encoding='utf-8', timeout=300)
++        if p.returncode:
++            sys.exit(p.stderr[-1500:])
++        return ['NONE' if not r else f'{r[0][0]}/{r[0][1] or ""}' for r in json.loads(p.stdout)]
++
++
++def load(name, path):
++    import importlib.util
++    spec = importlib.util.spec_from_file_location(name, path)
++    m = importlib.util.module_from_spec(spec)
++    spec.loader.exec_module(m)
++    return m
++
++
++def frozen():
++    for line in (HERE / 'FROZEN.sha256').read_text(encoding='utf-8').splitlines():
++        sha, name = line.split(' *')
++        if hashlib.sha256((HERE / name).read_bytes()).hexdigest() != sha:
++            sys.exit(f'{name} does not match FROZEN.sha256: the frozen answers were changed')
++
++
++def controls(arms, prefix_file):
++    """Every search the topic-search tests of every arm run, with the first suite that has it, and #430's KEEP."""
++    out = {}
++    for a in arms:
++        t = load(f'tts_{a.name}', a.dir / 'app' / 'tests' / 'test_topic_search.py')
++        e = load(f'tte_{a.name}', a.dir / 'app' / 'tests' / 'test_topic_search_emergency.py')
++        for q in [*t.ENGLISH, *t.TOPS]:
++            out.setdefault(q, f'test_topic_search ({a.name})')
++        for q in e.CASES['questions']:
++            out.setdefault(q, f'test_topic_search_emergency ({a.name})')
++    for q, _, _ in load('ttp', prefix_file).KEEP:
++        out[q] = '#430 KEEP'
++    return out
++
++
++# Statistics (the same formulas as the library search's tools/search_eval/stats.py)
++def mcnemar_p(b, c):
++    """Exact two-sided McNemar: binomial(b + c, 1/2), probability of a split at least this uneven."""
++    n = b + c
++    if n == 0:
++        return 1.0
++    return min(1.0, 2 * sum(math.comb(n, i) for i in range(min(b, c) + 1)) / 2 ** n)
++
++
++def sign_flip_p(d):
++    """Exact two-sided p for sum(d) when each cluster's difference is equally likely to be + or -."""
++    mags, obs, dist = [abs(x) for x in d if x], abs(sum(d)), {0: 1}
++    for m in mags:
++        nxt = {}
++        for s, c in dist.items():
++            nxt[s + m] = nxt.get(s + m, 0) + c
++            nxt[s - m] = nxt.get(s - m, 0) + c
++        dist = nxt
++    return min(1.0, sum(c for s, c in dist.items() if abs(s) >= obs) / 2 ** len(mags))
++
++
++def durkalski(d):
++    """Clustered McNemar: d[i] = (wrong -> right) - (right -> wrong) in cluster i; chi2 = (sum d)^2 / sum d^2.
++    Returns (chi2, exact sign-flip p, clusters with d != 0)."""
++    s, ss = sum(d), sum(x * x for x in d)
++    return (0.0, 1.0, 0) if ss == 0 else (s * s / ss, sign_flip_p(d), sum(1 for x in d if x))
++
++
++def table(rows, a, b):
++    """2x2 of arm a against arm b on rows (q, short, right answers, {arm: first}), row and clustered McNemar."""
++    n, d, moved = {(x, y): 0 for x in (1, 0) for y in (1, 0)}, {}, []
++    for q, short, right, got in rows:
++        ra, rb = got[a] in right, got[b] in right
++        n[(ra, rb)] += 1
++        d[short] = d.get(short, 0) + (rb and not ra) - (ra and not rb)
++        if ra != rb:
++            moved.append([q, 'gained' if rb else 'lost', got[a], got[b]])
++    chi, p_cl, disc = durkalski(list(d.values()))
++    return {'a': a, 'b': b, 'n': len(rows), 'both': n[(1, 1)], 'a_only': n[(1, 0)], 'b_only': n[(0, 1)],
++            'neither': n[(0, 0)], 'mcnemar_p': mcnemar_p(n[(1, 0)], n[(0, 1)]), 'clusters': len(d),
++            'clusters_moved': disc, 'durkalski_chi2': chi, 'durkalski_p_exact': p_cl, 'moved': moved}
++
++
++def units(arm, suite_dir, label, prefix_file, tmp):
++    """Run SUITES (test files from suite_dir) on an arm's guides and words.js; failing searches by name."""
++    d = Path(tmp) / f'units-{arm.name}-{label}'
++    shutil.copytree(arm.dir, d)
++    for f in (d / 'app' / 'tests').glob('test_topic_search*.py'):
++        f.unlink()
++    for f in suite_dir.glob('test_topic_search*.py'):
++        shutil.copy(f, d / 'app' / 'tests' / f.name)
++    shutil.copy(prefix_file, d / 'app' / 'tests' / 'test_topic_search_prefix.py')
++    t = subprocess.run([sys.executable, '-B', '-m', 'unittest', *SUITES], cwd=d, capture_output=True, text=True, encoding='utf-8')
++    named = {f'{m[0]}: {m[1]}' for m in re.findall(r"^FAIL: (\w+) \(.*?\) \(\w+=('(?:[^'\\]|\\.)*'|\"[^\"]*\")", t.stderr, re.M)}
++    unnamed = {f'{m}: (no search named)' for m in re.findall(r"^(?:FAIL|ERROR): (\w+) \([^)]*\)$", t.stderr, re.M)}
++    return t.stderr.strip().splitlines()[-1], sorted(named | unnamed)
++
++
++def main():
++    sys.stdout.reconfigure(encoding='utf-8')
++    a = sys.argv[1:]
++
++    def opt(name, default=None):
++        if name in a:
++            i = a.index(name); v = a[i + 1]; del a[i:i + 2]; return v
++        return default
++
++    def flag(name):
++        if name in a:
++            a.remove(name); return True
++        return False
++    remote, outfile, dev, run_units = opt('--remote', 'origin'), opt('--out'), flag('--dev'), flag('--units')
++    if not a or any('=' not in x for x in a):
++        sys.exit(__doc__)
++    frozen()
++    ref = json.loads((HERE / 'reference.json').read_text(encoding='utf-8'))
++    held = json.loads((HERE / 'heldout.json').read_text(encoding='utf-8'))
++    sets = {'primary': ref['primary'], 'secondary': ref['secondary']}
++    if not dev:
++        sets.update({'held-out trap': held['trap'], 'held-out keep': held['keep']})
++    with tempfile.TemporaryDirectory() as tmp:
++        arms = [Arm(n, s, remote, tmp) for n, s in (x.split('=', 1) for x in a)]
++        # #430's file, read from its pull request head, placed where it finds the baseline arm's guides
++        prefix_file = arms[0].dir / 'app' / 'tests' / 'test_topic_search_prefix.py'
++        prefix_file.write_text(git('show', f'{pr_ref(remote, 430)}:app/tests/test_topic_search_prefix.py'), encoding='utf-8')
++        ctrl = controls(arms, prefix_file)
++        queries = list(dict.fromkeys([r['q'] for rows in sets.values() for r in rows] + list(ctrl)))
++        got = {q: {} for q in queries}
++        for arm in arms:
++            for q, f in zip(queries, arm.first(queries)):
++                got[q][arm.name] = f
++        names, base = [x.name for x in arms], arms[0].name
++        res = {'arms': {x.name: x.label() for x in arms}, 'sets': {}, 'controls': {}}
++        for sname, rows in sets.items():
++            rr = [(r['q'], r['short'], set(r['right']), got[r['q']]) for r in rows]
++            res['sets'][sname] = {
++                'n': len(rr), 'right': {n: sum(g[n] in right for _, _, right, g in rr) for n in names},
++                'rows': [{'q': q, 'short': s, 'right': sorted(right), **g} for q, s, right, g in rr],
++                'pairs': [table(rr, x, y) for i, x in enumerate(names) for y in names[i + 1:]]}
++        for n in names[1:]:
++            res['controls'][n] = {'n': len(ctrl), 'changed': [[q, src, got[q][base], got[q][n]] for q, src in ctrl.items()
++                                                              if got[q][base] != got[q][n]]}
++        if run_units:
++            res['units'] = {}
++            main_suite = arms[0].dir / 'app' / 'tests'
++            for arm in arms:
++                for label, suite in (('baseline', main_suite), ('own', arm.dir / 'app' / 'tests')):
++                    if label == 'own' and '+' not in arm.spec:      # same tests as the baseline's
++                        continue
++                    line, fails = units(arm, suite, label, prefix_file, tmp)
++                    res['units'][f'{arm.name}, {label} suite'] = {'result': line, 'failing': fails}
++    if outfile:
++        Path(outfile).write_text(json.dumps(res, ensure_ascii=False, indent=1) + '\n', encoding='utf-8')
++    for n, label in res['arms'].items():
++        print(f'{n} = {label}')
++    for sname, s in res['sets'].items():
++        print(f"\n== {sname} (n={s['n']}): right first result " + ', '.join(f"{n} {s['right'][n]}" for n in names))
++        for t in s['pairs']:
++            print(f"  {t['a']} vs {t['b']}: both {t['both']}, {t['a']} only {t['a_only']}, {t['b']} only {t['b_only']}, "
++                  f"neither {t['neither']} | McNemar exact p={t['mcnemar_p']:.4g} | clustered by short word: "
++                  f"{t['clusters_moved']}/{t['clusters']} moved, chi2={t['durkalski_chi2']:.2f}, exact p={t['durkalski_p_exact']:.4g}")
++            for q, how, x, y in t['moved']:
++                print(f'      {how:6} {q!r}: {x} -> {y}')
++    for n, c in res['controls'].items():
++        print(f"\n== controls: {n} vs {base}: {len(c['changed'])} of {c['n']} searches change their first result")
++    for k, u in res.get('units', {}).items():
++        print(f"\n== tests, arm {k}: {u['result']}")
++        for f in u['failing']:
++            print('    ', f)
++
++
++if __name__ == '__main__':
++    main()
+diff --git a/tools/guide_search_bench/heldout.json b/tools/guide_search_bench/heldout.json
+new file mode 100644
+index 0000000..fe4e53d
+--- /dev/null
++++ b/tools/guide_search_bench/heldout.json
+@@ -0,0 +1,1093 @@
++{
++ "_about": "Held-out short-word searches for the guide-search rule (#333). Drafted 2026-11-24 by Claude from the guide vocabulary only, BEFORE any arm was run on them, and frozen by SHA-256 in REPORT.md. Neither vb12341's guide PRs nor the prototype rule were tuned on them. NEEDS INDEPENDENT REVIEW: the same author wrote the rule and these answers, so a second reader should check each 'right' list blind to results. 'trap' = a short word in the search starts an unrelated longer guide word; 'keep' = a short or partly typed word whose longer guide word is the right one (the prefix matching must keep working). Answers use the same notation as reference.json. Six drafted searches already in the existing tests or the #333 probe list were dropped before any run (listed in _dropped_before_any_run).",
++ "trap": [
++  {
++   "q": "pet ate chocolate",
++   "short": "pet",
++   "right": [
++    "hurt/poison"
++   ],
++   "why": "a pet swallowed something toxic"
++  },
++  {
++   "q": "pets in a hurricane",
++   "short": "pet",
++   "right": [
++    "disaster/hurricane",
++    "food/special"
++   ],
++   "why": "evacuating with pets"
++  },
++  {
++   "q": "pan fire",
++   "short": "pan",
++   "right": [
++    "disaster/home-fire",
++    "hurt/burn"
++   ],
++   "why": "a kitchen fire"
++  },
++  {
++   "q": "old man fell",
++   "short": "old",
++   "right": [
++    "hurt/bone",
++    "hurt/head"
++   ],
++   "why": "a fall injury"
++  },
++  {
++   "q": "man down",
++   "short": "man",
++   "right": [
++    "hurt/check",
++    "hurt/breathing"
++   ],
++   "why": "a collapsed person"
++  },
++  {
++   "q": "car crash",
++   "short": "car",
++   "right": [
++    "hurt/head",
++    "hurt/check"
++   ],
++   "why": "the head-injury hint names car crash"
++  },
++  {
++   "q": "car wont start",
++   "short": "car",
++   "right": [
++    "repair/engine",
++    "power/batteries-solar"
++   ],
++   "why": "engine will not start, or a flat car battery"
++  },
++  {
++   "q": "ear ache",
++   "short": "ear",
++   "right": [
++    "health/start",
++    "NONE"
++   ],
++   "why": "no ear choice"
++  },
++  {
++   "q": "ear bleeding",
++   "short": "ear",
++   "right": [
++    "hurt/head",
++    "hurt/bleeding"
++   ],
++   "why": "blood from the ear after a blow, or bleeding"
++  },
++  {
++   "q": "rat in kitchen",
++   "short": "rat",
++   "right": [
++    "sanitation/garbage"
++   ],
++   "why": "the garbage choice names rats"
++  },
++  {
++   "q": "rats in the attic",
++   "short": "rat",
++   "right": [
++    "sanitation/garbage"
++   ],
++   "why": "the garbage choice names rats"
++  },
++  {
++   "q": "bats in the attic",
++   "short": "bat",
++   "right": [
++    "hurt/animal-bite",
++    "NONE"
++   ],
++   "why": "rabies exposure; no pest choice for bats"
++  },
++  {
++   "q": "war zone",
++   "short": "war",
++   "right": [
++    "disaster/explosion",
++    "disaster/nuclear-explosion"
++   ],
++   "why": "bombing or war"
++  },
++  {
++   "q": "civil war",
++   "short": "war",
++   "right": [
++    "disaster/explosion",
++    "disaster/nuclear-explosion",
++    "NONE"
++   ],
++   "why": "bombing or war"
++  },
++  {
++   "q": "lice",
++   "short": "lice",
++   "right": [
++    "sanitation/spread",
++    "health/start",
++    "NONE"
++   ],
++   "why": "no lice choice"
++  },
++  {
++   "q": "pain in chest",
++   "short": "pain",
++   "right": [
++    "hurt/sudden"
++   ],
++   "why": "chest pain choice"
++  },
++  {
++   "q": "tooth pain",
++   "short": "pain",
++   "right": [
++    "health/teeth"
++   ],
++   "why": "toothache"
++  },
++  {
++   "q": "pain killer",
++   "short": "pain",
++   "right": [
++    "health/medicine"
++   ],
++   "why": "a medicine question"
++  },
++  {
++   "q": "fall down stairs",
++   "short": "fall",
++   "right": [
++    "hurt/bone",
++    "hurt/head"
++   ],
++   "why": "a fall injury"
++  },
++  {
++   "q": "slip and fall",
++   "short": "fall",
++   "right": [
++    "hurt/bone",
++    "hurt/head"
++   ],
++   "why": "a fall injury"
++  },
++  {
++   "q": "fall season planting",
++   "short": "fall",
++   "right": [
++    "grow/when-to-plant"
++   ],
++   "why": "autumn planting"
++  },
++  {
++   "q": "baby fell off bed",
++   "short": "bed",
++   "right": [
++    "hurt/head",
++    "hurt/bone"
++   ],
++   "why": "a fall injury"
++  },
++  {
++   "q": "out of water",
++   "short": "out",
++   "right": [
++    "water/outside",
++    "water/inhome",
++    "water/unsafe"
++   ],
++   "why": "finding water"
++  },
++  {
++   "q": "out of food",
++   "short": "out",
++   "right": [
++    "food/lowfood"
++   ],
++   "why": "food running low"
++  },
++  {
++   "q": "out of medicine",
++   "short": "out",
++   "right": [
++    "health/chronic",
++    "health/medicine"
++   ],
++   "why": "running low on prescriptions"
++  },
++  {
++   "q": "high blood sugar",
++   "short": "high",
++   "right": [
++    "health/chronic",
++    "hurt/sudden"
++   ],
++   "why": "diabetes"
++  },
++  {
++   "q": "high winds",
++   "short": "high",
++   "right": [
++    "disaster/hurricane",
++    "disaster/tornado"
++   ],
++   "why": "a wind storm"
++  },
++  {
++   "q": "high water",
++   "short": "high",
++   "right": [
++    "disaster/flood"
++   ],
++   "why": "flooding"
++  },
++  {
++   "q": "loo roll",
++   "short": "loo",
++   "right": [
++    "sanitation/noflush",
++    "sanitation/latrine",
++    "NONE"
++   ],
++   "why": "toilet supplies"
++  },
++  {
++   "q": "the loo is blocked",
++   "short": "loo",
++   "right": [
++    "sanitation/noflush",
++    "repair/plumbing"
++   ],
++   "why": "a blocked toilet"
++  },
++  {
++   "q": "gas station",
++   "short": "gas",
++   "right": [
++    "NONE",
++    "power/generator"
++   ],
++   "why": "fuel; no guide covers petrol stations"
++  },
++  {
++   "q": "gas in stomach",
++   "short": "gas",
++   "right": [
++    "hurt/diarrhea",
++    "health/start",
++    "NONE"
++   ],
++   "why": "a stomach complaint"
++  },
++  {
++   "q": "sun burn",
++   "short": "sun",
++   "right": [
++    "hurt/burn"
++   ],
++   "why": "a burn"
++  },
++  {
++   "q": "too hot",
++   "short": "too",
++   "right": [
++    "shelter/heat",
++    "hurt/heatcold"
++   ],
++   "why": "heat"
++  },
++  {
++   "q": "too cold",
++   "short": "too",
++   "right": [
++    "shelter/cold",
++    "hurt/heatcold"
++   ],
++   "why": "cold"
++  },
++  {
++   "q": "pot plants",
++   "short": "pot",
++   "right": [
++    "grow/small-space"
++   ],
++   "why": "container growing"
++  },
++  {
++   "q": "pot of water",
++   "short": "pot",
++   "right": [
++    "water/boil"
++   ],
++   "why": "boiling water"
++  },
++  {
++   "q": "sea level",
++   "short": "sea",
++   "right": [
++    "land/coast",
++    "disaster/tsunami",
++    "disaster/flood"
++   ],
++   "why": "coastal risk"
++  },
++  {
++   "q": "sea sick",
++   "short": "sea",
++   "right": [
++    "NONE",
++    "hurt/diarrhea"
++   ],
++   "why": "motion sickness, vomiting"
++  },
++  {
++   "q": "wild animals",
++   "short": "wild",
++   "right": [
++    "hurt/animal-bite",
++    "NONE"
++   ],
++   "why": "animal danger, not wildfire"
++  },
++  {
++   "q": "work injury",
++   "short": "work",
++   "right": [
++    "hurt/check",
++    "hurt/"
++   ],
++   "why": "first aid"
++  },
++  {
++   "q": "wood stove",
++   "short": "wood",
++   "right": [
++    "shelter/co",
++    "food/cook"
++   ],
++   "why": "indoor heating or cooking"
++  },
++  {
++   "q": "ant bite",
++   "short": "ant",
++   "right": [
++    "hurt/sting"
++   ],
++   "why": "insect bite"
++  },
++  {
++   "q": "ants in the kitchen",
++   "short": "ant",
++   "right": [
++    "sanitation/garbage",
++    "NONE"
++   ],
++   "why": "pests near food waste"
++  },
++  {
++   "q": "dent in car",
++   "short": "dent",
++   "right": [
++    "NONE"
++   ],
++   "why": "no guide covers bodywork"
++  },
++  {
++   "q": "sew a wound",
++   "short": "sew",
++   "right": [
++    "hurt/closing",
++    "hurt/bleeding"
++   ],
++   "why": "closing a wound"
++  },
++  {
++   "q": "sewing kit",
++   "short": "sew",
++   "right": [
++    "NONE",
++    "hurt/closing"
++   ],
++   "why": "no sewing guide; stitches at most"
++  },
++  {
++   "q": "trap a rabbit",
++   "short": "trap",
++   "right": [
++    "NONE"
++   ],
++   "why": "no hunting guide"
++  },
++  {
++   "q": "run from fire",
++   "short": "run",
++   "right": [
++    "disaster/home-fire",
++    "disaster/wildfire"
++   ],
++   "why": "escaping a fire"
++  },
++  {
++   "q": "north star",
++   "short": "star",
++   "right": [
++    "comms/navigate"
++   ],
++   "why": "navigation"
++  },
++  {
++   "q": "sore throat",
++   "short": "sore",
++   "right": [
++    "health/start"
++   ],
++   "why": "a sick person"
++  },
++  {
++   "q": "cold sore",
++   "short": "sore",
++   "right": [
++    "health/start",
++    "NONE"
++   ],
++   "why": "a minor illness"
++  },
++  {
++   "q": "how long to heal a cut",
++   "short": "heal",
++   "right": [
++    "hurt/closing",
++    "hurt/bleeding"
++   ],
++   "why": "wound care"
++  },
++  {
++   "q": "hung over",
++   "short": "hung",
++   "right": [
++    "NONE",
++    "hurt/diarrhea"
++   ],
++   "why": "no hangover guide"
++  },
++  {
++   "q": "live wire",
++   "short": "live",
++   "right": [
++    "shelter/damaged",
++    "hurt/burn"
++   ],
++   "why": "downed lines or electrocution"
++  },
++  {
++   "q": "wash clothes",
++   "short": "wash",
++   "right": [
++    "sanitation/hands",
++    "NONE"
++   ],
++   "why": "hygiene with little water"
++  },
++  {
++   "q": "cave shelter",
++   "short": "cave",
++   "right": [
++    "shelter/outdoors"
++   ],
++   "why": "outdoor shelter"
++  },
++  {
++   "q": "dam burst",
++   "short": "dam",
++   "right": [
++    "disaster/flood"
++   ],
++   "why": "flooding"
++  },
++  {
++   "q": "bear attack",
++   "short": "bear",
++   "right": [
++    "hurt/animal-bite"
++   ],
++   "why": "animal attack"
++  },
++  {
++   "q": "power pole down",
++   "short": "pole",
++   "right": [
++    "shelter/damaged",
++    "power/first-hours"
++   ],
++   "why": "downed lines"
++  },
++  {
++   "q": "back injury",
++   "short": "back",
++   "right": [
++    "hurt/head"
++   ],
++   "why": "the spine choice"
++  },
++  {
++   "q": "lower back pain",
++   "short": "back",
++   "right": [
++    "health/start",
++    "hurt/head"
++   ],
++   "why": "pain, or a back injury"
++  },
++  {
++   "q": "flu symptoms",
++   "short": "flu",
++   "right": [
++    "health/start"
++   ],
++   "why": "the hint names flu"
++  },
++  {
++   "q": "the flu",
++   "short": "flu",
++   "right": [
++    "health/start"
++   ],
++   "why": "the hint names flu"
++  },
++  {
++   "q": "flu shot",
++   "short": "flu",
++   "right": [
++    "health/medicine",
++    "health/start"
++   ],
++   "why": "a medicine question"
++  },
++  {
++   "q": "mold in house",
++   "short": "mold",
++   "right": [
++    "sanitation/floodmess",
++    "NONE"
++   ],
++   "why": "damp after water damage"
++  },
++  {
++   "q": "roof leak",
++   "short": "leak",
++   "right": [
++    "shelter/damaged"
++   ],
++   "why": "a damaged home"
++  }
++ ],
++ "keep": [
++  {
++   "q": "evacuat",
++   "short": "evacuat",
++   "right": [
++    "disaster/wildfire",
++    "disaster/hurricane",
++    "disaster/no-car",
++    "disaster/"
++   ],
++   "why": "half typed: evacuate"
++  },
++  {
++   "q": "earthq",
++   "short": "earthq",
++   "right": [
++    "disaster/earthquake-now"
++   ],
++   "why": "half typed: earthquake"
++  },
++  {
++   "q": "hypoth",
++   "short": "hypoth",
++   "right": [
++    "hurt/heatcold",
++    "shelter/cold"
++   ],
++   "why": "half typed: hypothermia"
++  },
++  {
++   "q": "tornad",
++   "short": "tornad",
++   "right": [
++    "disaster/tornado"
++   ],
++   "why": "half typed: tornado"
++  },
++  {
++   "q": "bleed",
++   "short": "bleed",
++   "right": [
++    "hurt/bleeding"
++   ],
++   "why": "bleed / bleeding"
++  },
++  {
++   "q": "drown",
++   "short": "drown",
++   "right": [
++    "hurt/breathing"
++   ],
++   "why": "drown / drowning"
++  },
++  {
++   "q": "vomit",
++   "short": "vomit",
++   "right": [
++    "hurt/diarrhea",
++    "sanitation/diarrhea"
++   ],
++   "why": "vomit / vomiting"
++  },
++  {
++   "q": "dehydrat",
++   "short": "dehydrat",
++   "right": [
++    "hurt/diarrhea"
++   ],
++   "why": "half typed: dehydration"
++  },
++  {
++   "q": "frostbit",
++   "short": "frostbit",
++   "right": [
++    "hurt/heatcold"
++   ],
++   "why": "half typed: frostbite"
++  },
++  {
++   "q": "electrocut",
++   "short": "electrocut",
++   "right": [
++    "hurt/burn"
++   ],
++   "why": "half typed: electrocuted"
++  },
++  {
++   "q": "concuss",
++   "short": "concuss",
++   "right": [
++    "hurt/head"
++   ],
++   "why": "half typed: concussion"
++  },
++  {
++   "q": "pregnan",
++   "short": "pregnan",
++   "right": [
++    "health/pregnant"
++   ],
++   "why": "half typed: pregnant"
++  },
++  {
++   "q": "diabet",
++   "short": "diabet",
++   "right": [
++    "health/chronic",
++    "hurt/sudden"
++   ],
++   "why": "half typed: diabetes"
++  },
++  {
++   "q": "generat",
++   "short": "generat",
++   "right": [
++    "power/generator"
++   ],
++   "why": "half typed: generator"
++  },
++  {
++   "q": "refrig",
++   "short": "refrig",
++   "right": [
++    "food/outage"
++   ],
++   "why": "half typed: refrigerator"
++  },
++  {
++   "q": "sanit",
++   "short": "sanit",
++   "right": [
++    "sanitation/hands",
++    "sanitation/"
++   ],
++   "why": "half typed: sanitizer / sanitation"
++  },
++  {
++   "q": "flooding basement",
++   "short": "flood",
++   "right": [
++    "sanitation/floodmess",
++    "disaster/flood"
++   ],
++   "why": "flood in the house"
++  },
++  {
++   "q": "snake bit me",
++   "short": "bit",
++   "right": [
++    "hurt/snakebite"
++   ],
++   "why": "snakebite"
++  },
++  {
++   "q": "dog bit my son",
++   "short": "bit",
++   "right": [
++    "hurt/animal-bite"
++   ],
++   "why": "dog bite"
++  },
++  {
++   "q": "cooked food left out",
++   "short": "cook",
++   "right": [
++    "food/throwout",
++    "food/outage"
++   ],
++   "why": "is it still safe"
++  },
++  {
++   "q": "storms coming",
++   "short": "storm",
++   "right": [
++    "disaster/hurricane",
++    "disaster/thunderstorm",
++    "disaster/flood"
++   ],
++   "why": "an approaching storm"
++  },
++  {
++   "q": "charging phone",
++   "short": "charg",
++   "right": [
++    "power/batteries-solar"
++   ],
++   "why": "phone charging"
++  },
++  {
++   "q": "solar charge",
++   "short": "charg",
++   "right": [
++    "power/batteries-solar"
++   ],
++   "why": "solar charging"
++  },
++  {
++   "q": "fridge broke",
++   "short": "fridge",
++   "right": [
++    "food/outage"
++   ],
++   "why": "food in a dead fridge"
++  },
++  {
++   "q": "sprained ankle",
++   "short": "sprain",
++   "right": [
++    "hurt/bone"
++   ],
++   "why": "sprain"
++  },
++  {
++   "q": "twisted knee",
++   "short": "twist",
++   "right": [
++    "hurt/bone"
++   ],
++   "why": "twisted joint"
++  },
++  {
++   "q": "bruised",
++   "short": "bruise",
++   "right": [
++    "hurt/bone"
++   ],
++   "why": "bruise"
++  },
++  {
++   "q": "burns on hands",
++   "short": "burn",
++   "right": [
++    "hurt/burn"
++   ],
++   "why": "burns"
++  },
++  {
++   "q": "choking baby",
++   "short": "chok",
++   "right": [
++    "hurt/breathing"
++   ],
++   "why": "choking"
++  },
++  {
++   "q": "toothach",
++   "short": "toothach",
++   "right": [
++    "health/teeth"
++   ],
++   "why": "half typed: toothache"
++  },
++  {
++   "q": "allerg",
++   "short": "allerg",
++   "right": [
++    "hurt/allergy"
++   ],
++   "why": "half typed: allergy"
++  },
++  {
++   "q": "antibiot",
++   "short": "antibiot",
++   "right": [
++    "health/medicine"
++   ],
++   "why": "half typed: antibiotic"
++  },
++  {
++   "q": "seizing",
++   "short": "seiz",
++   "right": [
++    "hurt/sudden"
++   ],
++   "why": "a seizure"
++  },
++  {
++   "q": "heat wav",
++   "short": "wav",
++   "right": [
++    "shelter/heat"
++   ],
++   "why": "half typed: heat wave"
++  },
++  {
++   "q": "power out",
++   "short": "out",
++   "right": [
++    "power/first-hours",
++    "power/long-outage"
++   ],
++   "why": "the power is out"
++  },
++  {
++   "q": "blackou",
++   "short": "blackou",
++   "right": [
++    "power/first-hours",
++    "power/",
++    "food/outage"
++   ],
++   "why": "half typed: blackout"
++  },
++  {
++   "q": "no electric",
++   "short": "electric",
++   "right": [
++    "power/first-hours",
++    "power/long-outage"
++   ],
++   "why": "no electricity"
++  },
++  {
++   "q": "water purification",
++   "short": "purif",
++   "right": [
++    "water/filter"
++   ],
++   "why": "the hint names purification tablets"
++  },
++  {
++   "q": "boiling water burn",
++   "short": "boil",
++   "right": [
++    "hurt/burn"
++   ],
++   "why": "a scald"
++  },
++  {
++   "q": "cooking with gas",
++   "short": "cook",
++   "right": [
++    "food/cook"
++   ],
++   "why": "cooking without power"
++  },
++  {
++   "q": "carbon monox",
++   "short": "monox",
++   "right": [
++    "shelter/co"
++   ],
++   "why": "half typed: carbon monoxide"
++  },
++  {
++   "q": "wildfir",
++   "short": "wildfir",
++   "right": [
++    "disaster/wildfire"
++   ],
++   "why": "half typed: wildfire"
++  },
++  {
++   "q": "mosquito bites",
++   "short": "bite",
++   "right": [
++    "hurt/sting"
++   ],
++   "why": "insect bites"
++  },
++  {
++   "q": "lightning strike",
++   "short": "lightning",
++   "right": [
++    "disaster/thunderstorm"
++   ],
++   "why": "lightning"
++  },
++  {
++   "q": "tsunam",
++   "short": "tsunam",
++   "right": [
++    "disaster/tsunami"
++   ],
++   "why": "half typed: tsunami"
++  },
++  {
++   "q": "avalan",
++   "short": "avalan",
++   "right": [
++    "disaster/avalanche"
++   ],
++   "why": "half typed: avalanche"
++  },
++  {
++   "q": "volcan",
++   "short": "volcan",
++   "right": [
++    "disaster/volcano"
++   ],
++   "why": "half typed: volcano"
++  },
++  {
++   "q": "landsl",
++   "short": "landsl",
++   "right": [
++    "disaster/landslide"
++   ],
++   "why": "half typed: landslide"
++  },
++  {
++   "q": "falling rocks",
++   "short": "fall",
++   "right": [
++    "disaster/landslide"
++   ],
++   "why": "rockfall"
++  },
++  {
++   "q": "insul",
++   "short": "insul",
++   "right": [
++    "health/chronic"
++   ],
++   "why": "half typed: insulin"
++  },
++  {
++   "q": "oxyg",
++   "short": "oxyg",
++   "right": [
++    "power/medical"
++   ],
++   "why": "half typed: oxygen"
++  },
++  {
++   "q": "wheelch",
++   "short": "wheelch",
++   "right": [
++    "health/care",
++    "power/medical"
++   ],
++   "why": "half typed: wheelchair"
++  },
++  {
++   "q": "pickl",
++   "short": "pickl",
++   "right": [
++    "preserve/",
++    "preserve/method",
++    "preserve/nopower"
++   ],
++   "why": "half typed: pickling"
++  },
++  {
++   "q": "ferment",
++   "short": "ferment",
++   "right": [
++    "preserve/nopower",
++    "preserve/"
++   ],
++   "why": "ferment / fermenting"
++  },
++  {
++   "q": "weld",
++   "short": "weld",
++   "right": [
++    "repair/weld"
++   ],
++   "why": "weld / welding"
++  },
++  {
++   "q": "tap dripping",
++   "short": "drip",
++   "right": [
++    "repair/plumbing"
++   ],
++   "why": "a dripping tap"
++  },
++  {
++   "q": "toilet running",
++   "short": "run",
++   "right": [
++    "repair/plumbing"
++   ],
++   "why": "the toilet keeps running"
++  },
++  {
++   "q": "radiat",
++   "short": "radiat",
++   "right": [
++    "disaster/shelter-in-place",
++    "disaster/nuclear-explosion",
++    "disaster/"
++   ],
++   "why": "half typed: radiation"
++  },
++  {
++   "q": "tornado warn",
++   "short": "warn",
++   "right": [
++    "disaster/tornado"
++   ],
++   "why": "half typed: warning"
++  }
++ ],
++ "_dropped_before_any_run": [
++  "back pain",
++  "bat bite",
++  "electric shock",
++  "faint",
++  "fallout shelter",
++  "purif"
++ ]
++}
+diff --git a/tools/guide_search_bench/reference.json b/tools/guide_search_bench/reference.json
+new file mode 100644
+index 0000000..80d3f6b
+--- /dev/null
++++ b/tools/guide_search_bench/reference.json
+@@ -0,0 +1,48 @@
++{
++ "_about": "Reference answers for the guide-search rule benchmark (#333). Written 2026-11-24 BEFORE any arm was run; frozen by SHA-256 in REPORT.md. An answer is 'guide/choice', 'guide/' for the guide with no choice picked, or 'NONE' where no guide covers the subject and showing nothing beats a wrong guide. Outcome per search: the first result is one of the listed answers. Rows marked source 430 copy the right answers of app/tests/test_topic_search_prefix.py (#430, 56bbcc6) unchanged; the others are this file's own judgement, with a one-line reason. disaster/pack exists only with #432 (arms B and D).",
++ "primary": [
++  {"q": "stomach pain", "short": "pain", "right": ["health/start", "hurt/diarrhea"], "source": "430"},
++  {"q": "left arm pain", "short": "pain", "right": ["health/start", "hurt/sudden"], "source": "430"},
++  {"q": "fall from ladder", "short": "fall", "right": ["hurt/bone", "hurt/head"], "source": "430"},
++  {"q": "elderly fall", "short": "fall", "right": ["hurt/bone", "hurt/head"], "source": "430"},
++  {"q": "want to die", "short": "die", "right": ["health/mind"], "source": "430"},
++  {"q": "the loo wont flush", "short": "loo", "right": ["sanitation/noflush"], "source": "430"},
++  {"q": "rat bite", "short": "rat", "right": ["hurt/animal-bite"], "source": "430"},
++  {"q": "rat poison", "short": "rat", "right": ["hurt/poison", "sanitation/garbage"], "source": "own", "why": "someone swallowed rat poison (poisoning choice), or rats to get rid of (garbage choice names rats)"},
++  {"q": "ear infection", "short": "ear", "right": ["health/start", "health/medicine"], "source": "own", "why": "no ear choice; a sick person / whether to give an antibiotic is the closest real answer"},
++  {"q": "head lice", "short": "lice", "right": ["sanitation/spread", "health/start", "NONE"], "source": "own", "why": "no lice choice; household spread or general sickness, else nothing"},
++  {"q": "bat in house", "short": "bat", "right": ["hurt/animal-bite"], "source": "own", "why": "bat contact is a rabies question; the animal-bite hint names bat and rabies"},
++  {"q": "car stuck in snow", "short": "car", "right": ["shelter/cold", "hurt/heatcold", "comms/signal"], "source": "own", "why": "winter storm, cold exposure, or signalling for rescue"},
++  {"q": "war", "short": "war", "right": ["disaster/nuclear-explosion", "disaster/explosion"], "source": "own", "why": "nuclear war or bombing are the guides about war"},
++  {"q": "what to pack", "short": "pack", "right": ["disaster/pack", "NONE"], "source": "own", "why": "only the packing choice (#432) answers it; without it, nothing beats the bomb guide"},
++  {"q": "out of formula", "short": "out", "right": ["food/special"], "source": "430"},
++  {"q": "ran out of insulin", "short": "out", "right": ["health/chronic"], "source": "430"},
++  {"q": "high fever", "short": "high", "right": ["health/start"], "source": "430"}
++ ],
++ "secondary": [
++  {"q": "pain", "short": "pain", "right": ["health/start", "hurt/sudden", "hurt/check", "health/", "hurt/"], "why": "pain alone: a sick or hurt person, any medical guide"},
++  {"q": "fall", "short": "fall", "right": ["hurt/bone", "hurt/head"], "why": "a fall injury"},
++  {"q": "ear", "short": "ear", "right": ["NONE", "health/start"], "why": "no ear choice"},
++  {"q": "ear pain", "short": "ear", "right": ["health/start"], "why": "a sick person in pain"},
++  {"q": "rat", "short": "rat", "right": ["sanitation/garbage"], "why": "the garbage choice names rats"},
++  {"q": "bat", "short": "bat", "right": ["hurt/animal-bite"], "why": "the animal-bite hint names bat"},
++  {"q": "out of diapers", "short": "out", "right": ["food/special", "NONE"], "why": "babies' needs; no diaper choice"},
++  {"q": "after a fall", "short": "fall", "right": ["hurt/bone", "hurt/head"], "why": "a fall injury"},
++  {"q": "mold after flood", "short": "after", "right": ["sanitation/floodmess", "disaster/flood"], "why": "flood clean-up"},
++  {"q": "when will electricity come back", "short": "come", "right": ["power/first-hours", "power/long-outage"], "why": "how long an outage lasts"},
++  {"q": "gas burn", "short": "gas", "right": ["hurt/burn"], "why": "a burn"},
++  {"q": "leave", "short": "leave", "right": ["disaster/hurricane", "power/long-outage", "disaster/no-car", "disaster/wildfire", "NONE"], "why": "evacuating; leaves on plants is wrong"},
++  {"q": "when to leave", "short": "leave", "right": ["disaster/hurricane", "power/long-outage", "disaster/no-car", "disaster/wildfire"], "why": "evacuate or stay"},
++  {"q": "should i leave", "short": "leave", "right": ["disaster/hurricane", "power/long-outage", "disaster/no-car", "disaster/wildfire"], "why": "evacuate or stay"},
++  {"q": "leave the house", "short": "leave", "right": ["disaster/hurricane", "power/long-outage", "disaster/no-car", "disaster/wildfire", "shelter/damaged"], "why": "evacuate or stay"},
++  {"q": "take shelter", "short": "take", "right": ["disaster/tornado", "shelter/inplace", "disaster/shelter-in-place", "shelter/", "disaster/"], "why": "where to shelter"},
++  {"q": "take pulse", "short": "take", "right": ["hurt/check", "health/start", "health/"], "why": "examining a person"},
++  {"q": "pack a bag", "short": "pack", "right": ["disaster/pack", "NONE"], "why": "the packing choice only"},
++  {"q": "pack", "short": "pack", "right": ["disaster/pack", "NONE"], "why": "the packing choice only"},
++  {"q": "packing", "short": "pack", "right": ["disaster/pack", "NONE"], "why": "the packing choice only"},
++  {"q": "suspicious package", "short": "pack", "right": ["disaster/explosion"], "why": "the hint names unattended package"},
++  {"q": "unattended package", "short": "pack", "right": ["disaster/explosion"], "why": "the hint names unattended package"},
++  {"q": "package", "short": "pack", "right": ["disaster/explosion", "NONE"], "why": "most likely the suspicious-package worry"},
++  {"q": "ice pack", "short": "pack", "right": ["hurt/bone", "hurt/heatcold"], "why": "a cold pack for a sprain or for heat illness"}
++ ]
++}
+diff --git a/tools/guide_search_bench/sweep.py b/tools/guide_search_bench/sweep.py
+new file mode 100644
+index 0000000..a08cc66
+--- /dev/null
++++ b/tools/guide_search_bench/sweep.py
+@@ -0,0 +1,54 @@
++#!/usr/bin/env python3
++"""The variant sweep that chose the rule's weights, on the development sets only (never the held-out set).
++
++    python3 -B tools/guide_search_bench/sweep.py [--remote origin] [--base origin/main]
++
++Each variant is this branch's web/words.js with other constants (PART: a start-of-word match for the last word of
++the search; PART_ANY: for the other words; ENDINGS on or off; STEMS; JOIN), run through bench.py --dev --units
++against the base. Prints, per variant, the right first results on the primary and secondary sets and the searches
++that fail a test. The variant in web/words.js (every word 0.5) was picked from this table before the held-out run.
++"""
++import json, re, subprocess, sys, tempfile
++from pathlib import Path
++
++HERE = Path(__file__).resolve().parent
++WORDS = HERE.parents[1] / 'web' / 'words.js'
++VARIANTS = {   # name: (PART, PART_ANY, STEMS, JOIN, ENDINGS)
++    'last word only, 0.5 (C1)': ('0.5', '0', 'false', 'true', True),
++    'others 0.25, last 0.5': ('0.5', '0.25', 'false', 'true', True),
++    'last word only, 0.75': ('0.75', '0', 'false', 'true', True),
++    'last word only, 1': ('1', '0', 'false', 'true', True),
++    'C1 without endings': ('0.5', '0', 'false', 'true', False),
++    'C1 with stems': ('0.5', '0', 'true', 'true', True),
++    'C1 without joining': ('0.5', '0', 'false', 'false', True),
++    'every word 0.5 (the rule)': ('0.5', '0.5', 'false', 'true', True),
++}
++
++
++def main():
++    sys.stdout.reconfigure(encoding='utf-8')
++    a = sys.argv[1:]
++    remote = a[a.index('--remote') + 1] if '--remote' in a else 'origin'
++    base = a[a.index('--base') + 1] if '--base' in a else 'origin/main'
++    src = WORDS.read_text(encoding='utf-8')
++    line = re.search(r'const PART = [^;]*;', src).group(0)
++    endings = re.search(r'const ENDINGS = new Set\(\[[^\]]*\]\);', src).group(0)
++    with tempfile.TemporaryDirectory() as d:
++        for name, (part, any_, stems, join, ends) in VARIANTS.items():
++            v = src.replace(line, f'const PART = {part}, PART_ANY = {any_}, STEMS = {stems}, JOIN = {join};')
++            if not ends:
++                v = v.replace(endings, 'const ENDINGS = new Set();')
++            f, out = Path(d) / 'words.js', Path(d) / 'out.json'
++            f.write_text(v, encoding='utf-8')
++            r = subprocess.run([sys.executable, '-B', str(HERE / 'bench.py'), '--remote', remote, '--dev', '--units',
++                                '--out', str(out), f'A={base}', f'C={base}@{f}'], capture_output=True, text=True, encoding='utf-8')
++            if r.returncode:
++                sys.exit(r.stderr[-2000:])
++            res = json.loads(out.read_text(encoding='utf-8'))
++            fails = sorted({x.split(': ', 1)[1] for x in res['units']['C, baseline suite']['failing']})
++            print(f"{name:28} primary {res['sets']['primary']['right']['C']:2}/17  secondary "
++                  f"{res['sets']['secondary']['right']['C']:2}/24  failing searches {len(fails)}: {', '.join(fails)}", flush=True)
++
++
++if __name__ == '__main__':
++    main()
+diff --git a/web/words.js b/web/words.js
+index 4f7ecb5..0eaf91e 100644
+--- a/web/words.js
++++ b/web/words.js
+@@ -90,6 +90,38 @@
+     return (w, stop) => !NO_SPACES.test(w) && forms(w).some(f => have.has(f) && !(stop && stop.has(f)));
+   }
+ 
++  // How much one search word counts in one piece of text (#333). A search word still matches the start of a guide
++  // word, as before, but how much that counts depends on what follows it:
++  //   - nothing, or only an ending (ENDINGS: burn/burns, cook/cooking, dry/drying, broke/broken, electric/electricity): 1;
++  //   - anything else (pain/paint, fall/fallout, rat/rattlesnake): half. A whole word elsewhere now outranks it, and
++  //     a half-typed word ("freez", "gen", "shel") still finds its guide.
++  // PART is that half for the last word of the search (the one still being typed), PART_ANY for the others; the
++  // prototype measured 0 to 1 for each and kept 0.5 for both (#333 benchmark). Two search words written as one guide
++  // word count 1 each ("load shedding": loadshedding). Scripts without spaces match anywhere, as before. STEMS (off)
++  // would also let a longer search word find a shorter guide word ("waters": water) on the first pass; off, that
++  // stays with the second pass (word forms), as before.
++  const PART = 0.5, PART_ANY = 0.5, STEMS = false, JOIN = true;
++  const ENDINGS = new Set(['s', 'es', 'd', 'ed', 'n', 'en', 'ing', 'er', 'ers', 'y', 'ies', 'ion', 'ions', 'al', 'ity', 'ness']);
++  function scorer(text) {
++    const words = splitWords(text), whole = fold(text), have = new Set(words), stems = new Set(words.flatMap(forms));
++    return (w, last, stop) => {
++      if (NO_SPACES.test(w)) return whole.includes(w) ? 1 : 0;
++      if (have.has(w) || (STEMS && forms(w).some(f => stems.has(f) && !(stop && stop.has(f))))) return 1;
++      let part = 0;
++      for (const h of words) if (h.startsWith(w)) {
++        if (ENDINGS.has(h.slice(w.length)) || forms(h).includes(w)) return 1;
++        part = last ? PART : PART_ANY;
++      }
++      return part;
++    };
++  }
++  // Each search word's weight in one piece of text: words is the search's words, last the index of the one being
++  // typed (-1 when the search ends in a word that was dropped).
++  function weights(score, words, last, stop) {
++    const one = (i, j) => JOIN && j >= 0 && j < words.length && score(words[Math.min(i, j)] + words[Math.max(i, j)], false, stop) === 1;
++    return words.map((w, i) => Math.max(score(w, i === last, stop), one(i, i - 1) || one(i, i + 1) ? 1 : 0));
++  }
++
+   // Topic search, scored as before: a word found in a topic's title, short line or keywords counts 1,
+   // a word found in one of its choices counts 1.5; topics within 60% of the best score, top 3.
+   // A choice's "urgent" phrases ("not breathing") pick that choice for its topic whenever the search names one,
+@@ -103,8 +135,8 @@
+     if (!m) {
+       const shown = (t.choices || []).filter(c => !c.goto);
+       const hay = [t.title, t.short, ...(t.keywords || [])].join(' '), text = c => c.label + ' ' + (c.hint || '');
+-      m = { hay: matcher(hay), hayForm: formMatcher(hay),
+-            choices: shown.map(c => ({ c, has: matcher(text(c)), hasForm: formMatcher(text(c)) })),
++      m = { hay: scorer(hay), hayForm: formMatcher(hay),
++            choices: shown.map(c => ({ c, has: scorer(text(c)), hasForm: formMatcher(text(c)) })),
+             urgent: shown.filter(c => c.urgent).map(c => ({ c, phrases: c.urgent.map(splitWords).filter(p => p.length) })),
+             phrases: shown.filter(c => c.phrases || c.weak).map(c => ({ c,
+               phrases: wordLists(c.phrases), weak: wordLists(c.weak), who: wordLists(c.who),
+@@ -175,10 +207,14 @@
+     const words = queryWords(q, stop);
+     if (!words.length || !topics) return [];
+     const all = splitWords(q);
++    const last = all.length && all[all.length - 1] === words[words.length - 1] ? words.length - 1 : -1;
++    const sum = ws => ws.reduce((a, b) => a + b, 0);
+     const score = byForm => {
+       const out = [], also = new Set(), found = new Map(), phrased = new Set();
++      // Weights of the search's words in a text: 1 or 0 by word form on the second pass, else as scorer says.
++      const wt = (byForm ? f => words.map(w => f(w, stop) ? 1 : 0) : f => weights(f, words, last, stop));
+       for (const t of topics) {
+-        const m = topicMatchers(t), hay = byForm ? w => m.hayForm(w, stop) : m.hay;
++        const m = topicMatchers(t);
+         const named = byForm ? new Map() : new Map(m.phrases.map(x => {
+           const { hit, also: more } = namedWords(all, words, x, stop);
+           more.forEach(w => also.add(w));
+@@ -186,12 +222,13 @@
+           return [x.c, hit];
+         }));
+         const inNamed = w => [...named.values()].some(ws => ws.includes(w));
+-        const s = words.filter(w => hay(w) || inNamed(w)).length;
++        const hw = wt(byForm ? m.hayForm : m.hay);
++        const s = sum(words.map((w, i) => inNamed(w) ? 1 : hw[i]));
+         let best = null, bs = 0, bf = [];
+         for (const { c, has, hasForm } of m.choices) {
+-          const match = byForm ? w => hasForm(w, stop) : has;
+-          const ws = named.get(c) || [], f = words.filter(w => match(w) || ws.includes(w));
+-          if (f.length > bs || (ws.length && f.length === bs)) { bs = f.length; best = c; bf = f }
++          const ws = named.get(c) || [], cw = wt(byForm ? hasForm : has).map((x, i) => ws.includes(words[i]) ? 1 : x);
++          const fs = sum(cw), f = words.filter((_, i) => cw[i] > 0);
++          if (fs > bs || (ws.length && fs === bs)) { bs = fs; best = c; bf = f }
+         }
+         found.set(t, bf);
+         const u = m.urgent.find(x => x.phrases.some(p => names(all, p)));

@@ -1,0 +1,148 @@
+diff --git a/tools/compound_pairs/README.md b/tools/compound_pairs/README.md
+index 7e0279b..9f74af6 100644
+--- a/tools/compound_pairs/README.md
++++ b/tools/compound_pairs/README.md
+@@ -13,18 +13,7 @@ compared mechanically; only what changed needs a person again.
+ | `pending.json` | Written by `check.py` every run: what needs review, with example sentences, for CI and tools. Not committed. |
+ | `review.html` | Written by `check.py` every run: the reviewer page with that run's pairs inside. Open it in a browser; nothing is sent anywhere. Not committed. |
+ | `review_template.html` | The page `review.html` is made from (its data slot is `/*DATA*/null`). |
+-| `test_compound_pairs.py` | Fails when the guide has pairs the reviewed list doesn't. Optional: not one of the tests contributors must run. |
+-| `joined.py` | Copies the `same` pairs into `JOINED` in `web/words.js`, where they count as whole words. `--check` only reports. |
+-
+-**Optional by design.** The search reads only `JOINED` in `web/words.js`. A guide change that adds a pair nobody has
+-reviewed changes nothing for the contributor: the new pair counts half, like any other start-of-word match, until
+-someone reviews it here and runs `joined.py`. Keeping the list current is upkeep for whoever maintains the search,
+-not a gate on guide PRs.
+-
+-**Regenerating the shipped pairs bumps the asset versions.** When a maintainer runs `joined.py` and it rewrites
+-`web/words.js`, the same PR must raise `words.js?v=` in `web/index.html` and `SHELL` in `web/sw.js`. Otherwise
+-installed copies keep the cached `words.js` with the old `JOINED`. `joined.py` prints this reminder whenever it
+-writes. `--check` writes nothing and needs no bump.
++| `test_compound_pairs.py` | Fails when the guide has pairs the reviewed list doesn't. |
+ 
+ ## What counts as a pair
+ 
+diff --git a/tools/compound_pairs/compounds.en.json b/tools/compound_pairs/compounds.en.json
+index b4837e5..4a67946 100644
+--- a/tools/compound_pairs/compounds.en.json
++++ b/tools/compound_pairs/compounds.en.json
+@@ -1,11 +1,11 @@
+ {
+  "generator": 2,
+  "locale": "en",
+- "vocab_sha256": "145ac4e9c6d55a0cada259f830ed59bebb37e775e81703a16bd59b13ec3cd43d",
++ "vocab_sha256": "0989f4e28341eaf2a69b9cd0311dfb5e922efea7b1387c643ae52fcb4e0b36ca",
+  "built_from": {
+-  "version": "1.1.25",
+-  "describe": "v1.1.25-5-g265d6d0",
+-  "commit": "265d6d0cf7629f9d2e59d2a0d1423d03a1c336fa",
++  "version": "1.1.19",
++  "describe": "v1.1.19-5-g70a0acc",
++  "commit": "70a0acca7313726ae626b3cfee4dbe36f229f582",
+   "dirty": false
+  },
+  "pairs": {
+@@ -140,11 +140,10 @@
+    ]
+   },
+   "air|airway": {
+-   "decision": "same",
++   "decision": "coincidence",
+    "in": [
+     "comms/signal",
+     "hurt",
+-    "hurt/bone",
+     "hurt/breathing",
+     "hurt/check"
+    ]
+@@ -673,10 +672,8 @@
+   "breath|breathe": {
+    "decision": "same",
+    "in": [
+-    "comms/signal",
+     "disaster/smoke",
+     "hurt/allergy",
+-    "hurt/bone",
+     "hurt/breathing"
+    ]
+   },
+@@ -1940,8 +1937,6 @@
+   "gas|gasping": {
+    "decision": "coincidence",
+    "in": [
+-    "comms/signal",
+-    "hurt/bone",
+     "hurt/breathing"
+    ]
+   },
+@@ -4359,12 +4354,6 @@
+     "sanitation/garbage"
+    ]
+   },
+-  "rub|rubble": {
+-   "decision": "coincidence",
+-   "in": [
+-    "comms/signal"
+-   ]
+-  },
+   "run|runaway": {
+    "decision": "same",
+    "in": [
+diff --git a/tools/compound_pairs/joined.py b/tools/compound_pairs/joined.py
+deleted file mode 100644
+index 96f0360..0000000
+--- a/tools/compound_pairs/joined.py
++++ /dev/null
+@@ -1,52 +0,0 @@
+-#!/usr/bin/env python3
+-"""Write the pairs reviewed as "same" into web/words.js (JOINED, #333).
+-
+-    python3 -B tools/compound_pairs/joined.py [--check]
+-
+-The guide search counts a search word that starts a longer guide word as half a match, unless the longer word is
+-only the short one with an ending, or a compound of it that the guide uses for the same thing (ash/ashfall). Those
+-compounds are the pairs compounds.en.json marks "same". This copies them into the JOINED block of web/words.js.
+---check writes nothing and exits 1 if the block is out of date. Optional: no contributor test runs this.
+-"""
+-import json, re, sys
+-from pathlib import Path
+-
+-HERE = Path(__file__).resolve().parent
+-WORDS = HERE.parents[1] / 'web' / 'words.js'
+-BLOCK = re.compile(r'(  // JOINED begin[^\n]*\n)(.*?)(  // JOINED end\n)', re.S)
+-
+-
+-def block(pairs):
+-    same = sorted(k for k, v in pairs.items() if v.get('decision') == 'same')
+-    lines, line = [], ''
+-    for k in same:
+-        item = f"'{k}', "
+-        if len(line) + len(item) > 112:
+-            lines.append('    ' + line.rstrip())
+-            line = ''
+-        line += item
+-    if line:
+-        lines.append('    ' + line.rstrip().rstrip(','))
+-    return '  const JOINED = new Set([\n' + '\n'.join(lines) + '\n  ]);\n', len(same)
+-
+-
+-def main():
+-    pairs = json.loads((HERE / 'compounds.en.json').read_text(encoding='utf-8'))['pairs']
+-    text = WORDS.read_text(encoding='utf-8')
+-    m = BLOCK.search(text)
+-    if not m:
+-        sys.exit('web/words.js has no JOINED begin/end block')
+-    new, n = block(pairs)
+-    if m.group(2) == new:
+-        print(f'JOINED is up to date ({n} pairs)')
+-        return
+-    if '--check' in sys.argv:
+-        sys.exit(f'JOINED is out of date: run python3 -B tools/compound_pairs/joined.py ({n} pairs reviewed "same")')
+-    WORDS.write_text(text[:m.start(2)] + new + text[m.end(2):], encoding='utf-8', newline='\n')
+-    print(f'wrote {n} pairs to JOINED in web/words.js')
+-    print('web/words.js changed: in the same PR, raise words.js?v= in web/index.html and SHELL in web/sw.js, '
+-          'or installed copies keep the old JOINED')
+-
+-
+-if __name__ == '__main__':
+-    main()

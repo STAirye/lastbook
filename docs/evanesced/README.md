@@ -311,3 +311,68 @@ say `../` in their docstrings because the checkout was a worktree inside the scr
 it if it is interrupted. `mut.py` checks out commits with `-f` in the checkout it is given: use a throwaway worktree. In
 `hostile560.py` the "WRONG ROWS" lines for "labels are amounts too" and "adult and child dose" are the script's own
 header filter, not the engine (rule 3: left as it was).
+
+### Clean-up of 2026-12-05 (worktrees and drafts that were still holding these)
+
+Four small batches, archived when their worktrees and branches were removed. A later copy of one archived script is
+added beside the copy it supersedes. Nothing in them needed a personal path replaced.
+
+#### `ab-long-pages-1117/` (2026-11-17, before FORK.md §3k)
+
+Two uncommitted A/B edits to `assistant.py`, at upstream `256d52f`, from the worktrees `ab-penalty` and `ab-split`. They
+were the first try at why long saved web pages (whole Gutenberg books saved as one HTML "page") match every question.
+The numbers are in `triage-search-3k-3m/root/report-2026-11-18-hybrid-and-embed-ab.md`. Their runs are
+`results_ab_base_penalty.json` and `results_ab_split.json`, which are not archived (big dumps).
+
+| File | What it did |
+|---|---|
+| `ab-penalty.patch` | pages over 20,000 characters (`LONG_PAGE`) found by `_long_pages()`, then scored down in `hybrid()` |
+| `ab-split.patch` | HTML results keep their page (section) number like PDFs do, instead of collapsing to the whole document |
+
+What became of them: the split idea became the long-page sections (fork `fork/long-page-sections`, upstream PR #403).
+The penalty was dropped. Apply either one with `git apply` on a worktree at `256d52f`.
+
+#### `emergency-review-sheet/` (2026-11-23/24, upstream PR #395)
+
+| Script | What it did | Output |
+|---|---|---|
+| `make_emergency_html.py` | one self-contained HTML page from `content/emergency/*.json`, for checking the numbers by eye, plus an empty entry form with every field | `emergency-review.html` (not archived: regenerable) |
+
+This was the review sheet behind #395, which is merged. The fork branch `review/emergency-html` (7ef7ff9) is the same
+view committed as a page. The offline review and submit pages that are meant to ship are upstream PR #452.
+
+#### `cpu-bench-547/` (2026-11-28 to 11-30, upstream PR #547; harness merged as `tools/bench_cpu` in #557)
+
+The first CPU-only timing runs of qbattersby's #547 chat code: the shipped 26B, Gemma 4 E2B and E4B, on 8 and 4
+cores. The numbers were posted on #547 (11-30 and 12-01). The harness itself (`bench_one.py`, `run_all.py`,
+`summarize.py`, the TEST ONLY model patches) went upstream in #557 as `tools/bench_cpu/`, so it is not copied here.
+
+| File | What it is |
+|---|---|
+| `FINDINGS.md`, `SUMMARY.md`, `TONIGHT-SUMMARY.md` | what the overnight runs found; the full table |
+| `CPU-LOWER-BOUND.md`, `comment-cpu-floor.md` | an ESTIMATE, scaled from this one PC with public scores: which CPUs stay inside #547's limits at `728fa07` (the binding one is the 180 s prompt-silence watchdog), and the comment drafted from it |
+| `tonight.py`, `tonight.log` | the overnight driver: the 26B on #547's head, then on 1.1.20 |
+| `commit-guard-d2302c9.diff` | change to `tools/bench_cpu/bench_one.py` (at d2302c9): stop the runner when committed memory nears the commit limit (`--max-commit-pct`, default 97) instead of when free memory falls under 0.3 GB, which Windows does all the time during a 26B run |
+| `results/*.json`, `results/*.log` | one row file per model, core count and limits setting (final pass) |
+
+Traps: `tonight.py` hardcodes `D:/git/lastbook`, the worktrees `bench-547`, `bench-1120` and `pr547-cpu` (all removed on
+12-05), and `D:\buildtools\lastbook-llm`. Pass 1 (`results-pass1/`, flawed Stop question) and the `state.json` files
+were not kept.
+
+#### `guide-search-333-v1/` (2026-11-24 to 11-29, issue #333)
+
+Two fork branches that never became PRs, saved as diffs before they were deleted. Diffs, not patches, so that no
+author line comes along.
+
+| File | What it is |
+|---|---|
+| `333-v1.diff` | `guide-rule/333-v1` against upstream main (commits 915c4c0, adfc12b): "a start-of-word match counts half", paired benchmark and sweep (`tools/guide_search_bench/`). Superseded by the narrower rule in upstream PR #552. |
+| `compound-pairs-vs-333-tools.diff` | `guide-rule/333-compound-pairs` (49f0dd2, 77f6032, facb02e: the first human review of the guide's prefix pairs) against `tools/compound_pairs/` as it is in upstream PR #556. The rest of that branch is in #556. |
+
+The benchmark report for the first rule (`REPORT.md`, `results.json`, `run.txt`) is still in the drafts
+(`guide-search-rule/`) while #333 and #556 cite it.
+
+#### Added to `triage-search-3k-3m/prs/`
+
+`post.later-1123.py`: the posting tool as it was last used. It adds a `bodies` step that replaces the opened PRs'
+descriptions with the current drafts. The older `post.py` beside it stays as it was (rule 3).

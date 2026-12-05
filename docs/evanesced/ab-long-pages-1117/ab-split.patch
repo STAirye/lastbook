@@ -1,0 +1,16 @@
+diff --git a/assistant.py b/assistant.py
+index 20a8839..9271123 100644
+--- a/assistant.py
++++ b/assistant.py
+@@ -130,9 +130,9 @@ def hybrid(q, k=8, kind='any', doc=None):
+             doc_id, page = v['id'], None
+         if not allowed(doc_id):
+             continue
+-        kw.append((doc_id, page if cat['by_id'][doc_id]['kind'] == 'pdf' else None, None, snip))
++        kw.append((doc_id, page if cat['by_id'][doc_id]['kind'] in ('pdf', 'html') else None, None, snip))  # html: section
+     sem = INDEX.semantic(q, 80, allowed) if INDEX else []
+-    sem_l = [(s['doc_id'], s['page'] if cat['by_id'][s['doc_id']]['kind'] == 'pdf' else None, s['t'], s['text'], s['sem']) for s in sem]
++    sem_l = [(s['doc_id'], s['page'] if cat['by_id'][s['doc_id']]['kind'] in ('pdf', 'html') else None, s['t'], s['text'], s['sem']) for s in sem]
+     key = lambda d, p, t: (d, p, None if t is None else int(t // 45))
+     qwords = [w for w in re.findall(r'[a-z0-9-]{3,}', q.lower()) if w not in S.STOP]
+     models = [w for w in re.findall(r'[a-z0-9-]+', q.lower()) if re.search(r'\d', w) and re.search(r'[a-z]', w) and len(w) >= 3]

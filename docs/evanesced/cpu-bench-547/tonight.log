@@ -1,0 +1,15 @@
+2026-11-29 13:39:22 #547 head 26f17558 (Sun Nov 29 08:41:28 2026 -0500 Budget local AI startup and prompt reading separately), patch applied
+2026-11-29 13:39:22 packaging/llm unchanged since ec68630: reusing that runner
+2026-11-29 13:39:22 runner in D:\git\lastbook\.claude\worktrees\bench-547\derived\llm\bin-win: 26 files, Vulkan removed
+2026-11-29 19:16:32 #547 head 728fa07f (Sun Nov 29 14:08:21 2026 -0500 Bound native prompt stalls independently of prompt length), patch applied
+2026-11-29 19:16:32 packaging/llm unchanged since ec68630: reusing that runner
+2026-11-29 19:16:32 runner in D:\git\lastbook\.claude\worktrees\bench-547\derived\llm\bin-win: 26 files, Vulkan removed
+2026-11-29 22:02:22 tonight.py start
+2026-11-29 22:02:24 #547 head 728fa07f (Sun Nov 29 14:08:21 2026 -0500 Bound native prompt stalls independently of prompt length), patch applied
+2026-11-29 22:02:24 packaging/llm unchanged since ec68630: reusing that runner
+2026-11-29 22:02:24 runner in D:\git\lastbook\.claude\worktrees\bench-547\derived\llm\bin-win: 26 files, Vulkan removed
+2026-11-29 22:02:24 run_all on bench-547
+2026-11-29 22:43:01 run_all on bench-547 ended with exit 0
+2026-11-29 22:43:01 run_all on bench-1120
+2026-11-29 23:20:26 run_all on bench-1120 ended with exit 0
+2026-11-29 23:20:26 done; table in TONIGHT-SUMMARY.md

@@ -1,0 +1,111 @@
+--- a/tools/bench_cpu/bench_one.py
++++ b/tools/bench_cpu/bench_one.py
+@@ -26,7 +26,9 @@
+ p.add_argument('--cap', choices=['full', 'half'], required=True)
+ p.add_argument('--limits', choices=['default', 'open'], required=True)
+ p.add_argument('--out', required=True)
+-p.add_argument('--min-free-gb', type=float, default=float(os.environ.get('BENCH_MIN_FREE_GB') or 0.3))
++# Kill the runner only when committed memory nears the commit limit (RAM + page file). Free memory is no guide: Windows
++# keeps it near 0.3 GB by trimming the model's file-mapped pages, which a 26B run on 32 GB does all the time.
++p.add_argument('--max-commit-pct', type=float, default=float(os.environ.get('BENCH_MAX_COMMIT_PCT') or 97))
+ a = p.parse_args()
+ a.checkout = str(Path(a.checkout).resolve())
+ a.data = str(Path(a.data).resolve())
+@@ -110,7 +112,27 @@
+ 
+ 
+ # Memory watch: peak working set of the runner, and the system's available memory. Kills the runner if memory runs out.
+-peak = {'runner_rss': 0, 'min_available': psutil.virtual_memory().available}
++peak = {'runner_rss': 0, 'min_available': psutil.virtual_memory().available, 'commit_pct': 0.0}
++
++
++def commit_pct():
++    """Committed memory as a percentage of the commit limit (Windows), or None elsewhere."""
++    if os.name != 'nt':
++        return None
++    import ctypes
++    from ctypes import wintypes
++
++    class PI(ctypes.Structure):
++        _fields_ = [('cb', wintypes.DWORD), ('CommitTotal', ctypes.c_size_t), ('CommitLimit', ctypes.c_size_t),
++                    ('CommitPeak', ctypes.c_size_t), ('PhysicalTotal', ctypes.c_size_t),
++                    ('PhysicalAvailable', ctypes.c_size_t), ('SystemCache', ctypes.c_size_t),
++                    ('KernelTotal', ctypes.c_size_t), ('KernelPaged', ctypes.c_size_t),
++                    ('KernelNonpaged', ctypes.c_size_t), ('PageSize', ctypes.c_size_t),
++                    ('HandleCount', wintypes.DWORD), ('ProcessCount', wintypes.DWORD), ('ThreadCount', wintypes.DWORD)]
++    pi = PI(cb=ctypes.sizeof(PI))
++    if not ctypes.windll.psapi.GetPerformanceInfo(ctypes.byref(pi), pi.cb):
++        return None
++    return 100.0 * pi.CommitTotal / pi.CommitLimit
+ watching = threading.Event()
+ 
+ 
+@@ -123,10 +145,13 @@
+             if proc and proc.poll() is None:
+                 rss = psutil.Process(proc.pid).memory_info().rss
+                 peak['runner_rss'] = max(peak['runner_rss'], rss)
+-                if vm.available < a.min_free_gb * 2**30:
+-                    record['memory_abort'] = True
+-                    print(f'BENCH: available memory {vm.available / 2**30:.1f} GB, killing the runner', flush=True)
+-                    proc.kill()
++                pct = commit_pct()
++                if pct is not None:
++                    peak['commit_pct'] = max(peak['commit_pct'], pct)
++                    if pct > a.max_commit_pct:
++                        record['memory_abort'] = True
++                        print(f'BENCH: committed memory at {pct:.0f}% of the limit, killing the runner', flush=True)
++                        proc.kill()
+         except (psutil.Error, OSError, AttributeError):
+             pass
+         time.sleep(0.5)
+@@ -180,6 +205,8 @@
+         return False
+ 
+     peak['runner_rss'] = 0
++    peak['min_available'] = psutil.virtual_memory().available
++    peak['commit_pct'] = 0.0
+     pid_before = llm_local.LOCAL.proc.pid if llm_local.LOCAL.proc else None
+     print(f'BENCH: turn {label} start', flush=True)
+     try:
+@@ -195,7 +222,8 @@
+            'stop_to_end_s': round(end - stop_at[0], 2) if stop_at[0] else None,
+            'runner_pid_before': pid_before, 'runner_pid_after': proc.pid if proc and proc.poll() is None else None,
+            'runner_peak_rss_gb': round(peak['runner_rss'] / 2**30, 2),
+-           'min_available_gb': round(peak['min_available'] / 2**30, 2)}
++           'min_available_gb': round(peak['min_available'] / 2**30, 2),
++           'commit_peak_pct': round(peak['commit_pct'], 1)}
+     last = next((e for e in reversed(events) if e.get('type') in ('done', 'stopped', 'error')), None)
+     rec['ended_with'] = last
+     record['turns'].append(rec)
+--- a/tools/bench_cpu/summarize.py
++++ b/tools/bench_cpu/summarize.py
+@@ -5,8 +5,8 @@
+ 
+ sys.stdout.reconfigure(encoding='utf-8')     # the table has non-ASCII marks; a redirect on Windows would use cp1252
+ HERE = Path(__file__).resolve().parent
+-rows = ['| commit | model | cores | limits | turn | total s | ended | prompt tokens | read question s | wrote s | tokens out | Stop to end s | runner kept | runner peak GB | min free GB |',
+-        '| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |']
++rows = ['| commit | model | cores | limits | turn | total s | ended | prompt tokens | read question s | wrote s | tokens out | Stop to end s | runner kept | runner peak GB | min free GB | commit peak % |',
++        '| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |']
+ for f in sorted(HERE.glob('results/*/*.json')):
+     if f.name.endswith('.state.json'):
+         continue
+@@ -14,7 +14,7 @@
+     model = r['model'].split('-it')[0].replace('gemma-4-', '')
+     cores = '8 (8 thr)' if r['cap'] == 'full' else '4 (4 thr)'
+     if r.get('error') or not r.get('turns'):
+-        rows.append(f"| {f.parent.name} | {model} | {cores} | {r['limits']} | — | — | {r.get('error', 'no turns')} | | | | | | | | |")
++        rows.append(f"| {f.parent.name} | {model} | {cores} | {r['limits']} | — | — | {r.get('error', 'no turns')} | | | | | | | | | |")
+         continue
+     for t in r['turns']:
+         n_prompt, prompt_ms, gen_ms, n_gen = (sum(x.get(k) or 0 for x in t['rounds'])
+@@ -30,7 +30,7 @@
+         kept = '—' if t['runner_pid_before'] is None else ('yes' if t['runner_pid_after'] == t['runner_pid_before'] else 'no')
+         rows.append(f"| {f.parent.name} | {model} | {cores} | {r['limits']} | {t['label']} | {t['total_s']} | {ended} | {n_prompt or ''} | "
+                     f"{prompt_ms / 1000:.0f} | {gen_ms / 1000:.0f} | {n_gen or ''} | {t['stop_to_end_s'] or ''} | {kept} | "
+-                    f"{t['runner_peak_rss_gb']} | {t['min_available_gb']} |")
++                    f"{t['runner_peak_rss_gb']} | {t['min_available_gb']} | {t.get('commit_peak_pct', '')} |")
+     if r.get('memory_abort'):
+-        rows.append(f"| {f.parent.name} | {model} | {cores} | {r['limits']} | MEMORY ABORT: runner killed, free memory under the floor | | | | | | | | | | |")
++        rows.append(f"| {f.parent.name} | {model} | {cores} | {r['limits']} | MEMORY ABORT: runner killed, committed memory near the limit | | | | | | | | | | | |")
+ print('\n'.join(rows))

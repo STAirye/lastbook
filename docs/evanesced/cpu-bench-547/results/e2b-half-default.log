@@ -1,0 +1,47 @@
+onnxruntime telemetry: ORT_DISABLE_TELEMETRY set, disable_telemetry_events called (onnxruntime 1.32.0); its calls that write events to Windows are replaced before it loads (engine/quiet_onnx.py)
+local AI: fit {"status": "fits", "ram_total": 34237374464, "device_bytes": 0, "host_bytes": 2897620064, "needs": 6493147232, "model_bytes": 2897620064, "placement": [{"device": "computer memory", "bytes": 3808792672}], "host_overrides": 0, "n_gpu_layers": -1, "fits": true}
+BENCH: status {"name": "Gemma 4 26B A4B (Unsloth 4-bit, UD-Q4_K_M)", "file": "gemma-4-E2B-it-Q4_K_M.gguf", "size": 3106738272, "state": "stopped", "pct": null, "message": "", "found_at": "models", "enabled": true, "runtime": true, "needs_bytes": 6493147232, "ram_total": 34237374464, "placement": [{"device": "computer memory", "bytes": 3808792672}], "load_s": null, "places": ["models", "LastbookData"]}
+BENCH: turn short (includes model load) start
+local AI: ready {"ev": "ready", "n_ctx": 16384, "desc": "gemma4 E2B Q4_K - Medium", "threads": 4, "load_ms": 1121, "ram_free": 23451742208, "load_s": 1.7}
+local AI phase: {"phase":"queued","request_id":1,"at_monotonic_s":54263.48654,"at_unix_s":1795936258.068102}
+local AI phase: {"phase":"prompt","request_id":1,"queue_ms":0,"at_monotonic_s":54263.48829,"at_unix_s":1795936258.069854}
+local AI phase: {"phase":"prompt","request_id":1,"queue_ms":0,"at_monotonic_s":54263.488704,"at_unix_s":1795936258.070268}
+local AI phase: {"phase":"prompt","request_id":1,"queue_ms":0,"n_prompt":7295,"n_reused":0,"at_monotonic_s":54263.507312,"at_unix_s":1795936258.088876}
+local AI phase: {"phase":"prompt","request_id":1,"queue_ms":0,"n_prompt":7295,"n_processed":2048,"at_monotonic_s":54279.182928,"at_unix_s":1795936273.764496}
+local AI phase: {"phase":"prompt","request_id":1,"queue_ms":0,"n_prompt":7295,"n_processed":4096,"at_monotonic_s":54296.576947,"at_unix_s":1795936291.158515}
+local AI phase: {"phase":"prompt","request_id":1,"queue_ms":0,"n_prompt":7295,"n_processed":6144,"at_monotonic_s":54315.928962,"at_unix_s":1795936310.510531}
+local AI phase: {"phase":"prompt","request_id":1,"queue_ms":0,"n_prompt":7295,"n_processed":7295,"at_monotonic_s":54327.996015,"at_unix_s":1795936322.577586}
+local AI phase: {"phase":"generation","request_id":1,"queue_ms":0,"prompt_ms":64507,"n_prompt":7295,"n_reused":0,"at_monotonic_s":54327.996239,"at_unix_s":1795936322.577802}
+local AI phase: {"phase":"complete","request_id":1,"reason":"eog","queue_ms":0,"total_ms":83257,"prompt_ms":64507,"gen_ms":18748,"first_token_ms":64507,"n_prompt":7295,"n_reused":0,"n_gen":326,"at_monotonic_s":54346.744432,"at_unix_s":1795936341.325999}
+BENCH: turn short (includes model load) end after 85.5 s: {"t": 85.53, "type": "done", "invalid": [], "tools": [], "latency": {"first_token_s": 66.78, "total_s": 85.53, "rounds": [{"phase": "complete", "request_id": 1, "reason": "eog", "queue_ms": 0, "total_ms": 83257, "prompt_ms": 64507, "gen_ms": 18748, "first_token_ms": 64507, "n_prompt": 7295, "n_reuse
+BENCH: turn long start
+local AI phase: {"phase":"queued","request_id":2,"at_monotonic_s":54347.336252,"at_unix_s":1795936341.917814}
+local AI phase: {"phase":"prompt","request_id":2,"queue_ms":0,"at_monotonic_s":54347.337352,"at_unix_s":1795936341.918915}
+local AI phase: {"phase":"prompt","request_id":2,"queue_ms":0,"at_monotonic_s":54347.337711,"at_unix_s":1795936341.919274}
+local AI phase: {"phase":"prompt","request_id":2,"queue_ms":0,"n_prompt":4713,"n_reused":923,"at_monotonic_s":54347.350382,"at_unix_s":1795936341.931946}
+local AI phase: {"phase":"prompt","request_id":2,"queue_ms":0,"n_prompt":4713,"n_processed":2971,"at_monotonic_s":54363.70227,"at_unix_s":1795936358.283841}
+local AI phase: {"phase":"prompt","request_id":2,"queue_ms":0,"n_prompt":4713,"n_processed":4713,"at_monotonic_s":54379.233699,"at_unix_s":1795936373.815268}
+local AI phase: {"phase":"generation","request_id":2,"queue_ms":0,"prompt_ms":31895,"n_prompt":4713,"n_reused":923,"at_monotonic_s":54379.233921,"at_unix_s":1795936373.815484}
+local AI phase: {"phase":"complete","request_id":2,"reason":"eog","queue_ms":0,"total_ms":77680,"prompt_ms":31895,"gen_ms":45782,"first_token_ms":31896,"n_prompt":4713,"n_reused":923,"n_gen":837,"at_monotonic_s":54425.016403,"at_unix_s":1795936419.597969}
+BENCH: turn long end after 78.3 s: {"t": 78.27, "type": "error", "error": "invalid_citations", "reason": "invalid_citations", "text": "This answer is unverified. Evidence for these citation keys was unavailable: S4, S5, S6, S7, S8.", "verified_sources": [{"doc_id": "eng-d03f033be5467350", "title": "NEETS Module 19 - Technicians Handb
+BENCH: turn stop 5 s into reading the question start
+local AI phase: {"phase":"queued","request_id":3,"at_monotonic_s":54425.551782,"at_unix_s":1795936420.133343}
+local AI phase: {"phase":"prompt","request_id":3,"queue_ms":0,"at_monotonic_s":54425.553029,"at_unix_s":1795936420.134593}
+local AI phase: {"phase":"prompt","request_id":3,"queue_ms":0,"at_monotonic_s":54425.553475,"at_unix_s":1795936420.135038}
+local AI phase: {"phase":"prompt","request_id":3,"queue_ms":0,"n_prompt":5548,"n_reused":956,"at_monotonic_s":54425.568885,"at_unix_s":1795936420.150448}
+local AI phase: {"phase":"cancelling","request_id":3,"reason":"cancel","queue_ms":0,"total_ms":5019,"at_monotonic_s":54430.571103,"at_unix_s":1795936425.152665}
+local AI phase: {"phase":"cancelled","request_id":3,"reason":"cancel","queue_ms":0,"total_ms":5028,"prompt_ms":5026,"gen_ms":0,"n_prompt":5548,"n_reused":956,"n_gen":0,"at_monotonic_s":54430.579841,"at_unix_s":1795936425.161404}
+BENCH: turn stop 5 s into reading the question end after 5.6 s: {"t": 5.56, "type": "stopped", "reason": "cancel", "request_id": 3}
+BENCH: turn next question after the stop start
+local AI phase: {"phase":"queued","request_id":4,"at_monotonic_s":54431.030863,"at_unix_s":1795936425.612426}
+local AI phase: {"phase":"prompt","request_id":4,"queue_ms":0,"at_monotonic_s":54431.032545,"at_unix_s":1795936425.614108}
+local AI phase: {"phase":"prompt","request_id":4,"queue_ms":0,"at_monotonic_s":54431.032978,"at_unix_s":1795936425.614542}
+local AI phase: {"phase":"prompt","request_id":4,"queue_ms":0,"n_prompt":7295,"n_reused":0,"at_monotonic_s":54431.051026,"at_unix_s":1795936425.63259}
+local AI phase: {"phase":"prompt","request_id":4,"queue_ms":0,"n_prompt":7295,"n_processed":2048,"at_monotonic_s":54446.553836,"at_unix_s":1795936441.135404}
+local AI phase: {"phase":"prompt","request_id":4,"queue_ms":0,"n_prompt":7295,"n_processed":4096,"at_monotonic_s":54464.118003,"at_unix_s":1795936458.699571}
+local AI phase: {"phase":"prompt","request_id":4,"queue_ms":0,"n_prompt":7295,"n_processed":6144,"at_monotonic_s":54483.843624,"at_unix_s":1795936478.425192}
+local AI phase: {"phase":"prompt","request_id":4,"queue_ms":0,"n_prompt":7295,"n_processed":7295,"at_monotonic_s":54495.757753,"at_unix_s":1795936490.339325}
+local AI phase: {"phase":"generation","request_id":4,"queue_ms":0,"prompt_ms":64724,"n_prompt":7295,"n_reused":0,"at_monotonic_s":54495.757986,"at_unix_s":1795936490.339549}
+local AI phase: {"phase":"complete","request_id":4,"reason":"eog","queue_ms":0,"total_ms":84216,"prompt_ms":64724,"gen_ms":19489,"first_token_ms":64725,"n_prompt":7295,"n_reused":0,"n_gen":339,"at_monotonic_s":54515.24701,"at_unix_s":1795936509.828576}
+BENCH: turn next question after the stop end after 84.7 s: {"t": 84.67, "type": "done", "invalid": [], "tools": [], "latency": {"first_token_s": 65.18, "total_s": 84.67, "rounds": [{"phase": "complete", "request_id": 4, "reason": "eog", "queue_ms": 0, "total_ms": 84216, "prompt_ms": 64724, "gen_ms": 19489, "first_token_ms": 64725, "n_prompt": 7295, "n_reuse
+local AI: stopping (benchmark finished)
