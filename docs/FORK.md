@@ -2,7 +2,7 @@
 
 This is an unofficial fork of [Immortal-Protocols/lastbook](https://github.com/Immortal-Protocols/lastbook), kept at
 [STAirye/lastbook](https://github.com/STAirye/lastbook) on the branch `fork/lightweight-gemma-no-us-maps` (that repository's
-default branch). It is based on upstream Lastbook 1.1.25 and is not signed or published on lastbook.org. The library,
+default branch). It is based on upstream Lastbook 1.1.26 and is not signed or published on lastbook.org. The library,
 guides, search, the no-network rules and the bridge are upstream's. This file records what the fork changes and why, what
 was measured, and what is still open.
 
@@ -914,6 +914,10 @@ then POST `{"messages": [...]}` to `/api/chat`. It answers as server-sent events
 
 ## 6. Other fixes in this fork
 
+- **Merge of upstream 1.1.26** (2026-12-05, from 1.1.25; conflicts in `README.md`, `web/chat.js`, `web/index.html`). `README.md`: the fork's own
+  text kept, only the "upstream as of" line moved. `web/chat.js`: upstream's chat-scroll follow logic (#325: `look`/`keep`/`stick`)
+  taken for the redraw, the fork's `ended` flag kept. `web/index.html`: `chat.js?v=` bumped to 25 past both sides. `server.py` and
+  `retrieval.py` (upstream's Germany spellings and rollback-journal fixes) merged cleanly.
 - **Merge of upstream 1.1.25** (2026-12-04, from 1.1.20; conflicts in `web/` and the Linux build). `README.md`: the fork's own
   text kept, only the "upstream as of" line moved. `web/chat.js`: upstream's Stop-only-by-button, chats-list `side()` and
   offline fallback taken, the fork's `ended` / `incomplete` handling of an unfinished answer (PR #515) and the
