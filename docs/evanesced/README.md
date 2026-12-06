@@ -312,6 +312,25 @@ it if it is interrupted. `mut.py` checks out commits with `-f` in the checkout i
 `hostile560.py` the "WRONG ROWS" lines for "labels are amounts too" and "adult and child dose" are the script's own
 header filter, not the engine (rule 3: left as it was).
 
+Added 2026-12-06, from the session that wrote #570 (merged 2026-12-06 as 7930b39):
+
+| Script | What it did | Output |
+|---|---|---|
+| `repro570.py` | The two #570 bugs and their variants: an unread value mid-table ("do not give", "-", "a capful"), "-" as the first and the last row, a note under the last amount at the label's x and at the amount's x. | printed: sure, rows, `for_model` per case |
+| `mut570.py` | Runs `mut_src560.py`'s 29 faults plus 6 for #570's new guards (`labelled`, caption continuation, `beyond`, `stacked`, footnote marks in `CAPTION`, continuation past the bottom row), keeping the file's CRLF ends. | printed: killed / SURVIVED per fault |
+| `fixture558.py` | Issue #558's exact table: how many tables come out and whether each is sure. Used to check #570 against #565. | printed |
+
+What they found: before #570 every case in `repro570.py` came out sure with wrong rows, except the label-x note; after
+it, each is either rebuilt right or not sure. On c72268b, `mut570.py` killed all of the 11 earlier survivors except
+`tall <= 3` (no layout found where removing it gives wrong rows) and "continuation past bottom"; the 4 others it shows
+as SURVIVED (`page_text` cap and squash, read-down lines, printed tables extended down) are caught by #560's tests,
+which that branch didn't have. `fixture558.py` gave two sure tables with #570 alone, and one table kept as printed
+with #565 merged in (and on main after both merged, where #570's four bug tests fail without its engine change).
+
+Traps: `mut570.py` reads `mut_src560.py` from the #560 session's scratchpad (path replaced by a placeholder, rule 3's
+exception); point it at `mut_src560.py` in this folder. Its "label continuation stops" fault prints NO MATCH, since #570
+rewrote that line. `repro570.py` and `fixture558.py` put `.` on `sys.path`: run them from a checkout's root.
+
 ### Clean-up of 2026-12-05 (worktrees and drafts that were still holding these)
 
 Four small batches, archived when their worktrees and branches were removed. A later copy of one archived script is
