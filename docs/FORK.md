@@ -2,7 +2,7 @@
 
 This is an unofficial fork of [Immortal-Protocols/lastbook](https://github.com/Immortal-Protocols/lastbook), kept at
 [STAirye/lastbook](https://github.com/STAirye/lastbook) on the branch `fork/lightweight-gemma-no-us-maps` (that repository's
-default branch). It is based on upstream Lastbook 1.1.26 and is not signed or published on lastbook.org. The library,
+default branch). It is based on upstream Lastbook 1.1.27 and is not signed or published on lastbook.org. The library,
 guides, search, the no-network rules and the bridge are upstream's. This file records what the fork changes and why, what
 was measured, and what is still open.
 
@@ -913,6 +913,8 @@ To test through the chat pipeline without the window: `LASTBOOK_DATA=… LASTBOO
 then POST `{"messages": [...]}` to `/api/chat`. It answers as server-sent events (`delta` events carry the text).
 
 ## 6. Other fixes in this fork
+
+- **Merge of upstream 1.1.27** (2026-12-05, from 1.1.26; conflicts in `README.md`, `web/sw.js`). `README.md`: the fork's own text kept, only the "upstream as of" line moved. `web/sw.js`: `sg-shell-v24` (upstream's v23 plus 1, since the fork changes `web/`).
 
 - **Merge of upstream 1.1.26** (2026-12-05, from 1.1.25; conflicts in `README.md`, `web/chat.js`, `web/index.html`). `README.md`: the fork's own
   text kept, only the "upstream as of" line moved. `web/chat.js`: upstream's chat-scroll follow logic (#325: `look`/`keep`/`stick`)
